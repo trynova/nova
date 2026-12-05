@@ -24,7 +24,7 @@ use crate::{
     },
 };
 use core::ops::Neg;
-use num_bigint::{Sign, ToBigInt, TryFromBigIntError};
+use num_bigint::{Sign, TryFromBigIntError};
 use std::ops::{BitAnd, BitOr, BitXor};
 
 /// ### [6.1.6.2 The BigInt Type](https://tc39.es/ecma262/#sec-ecmascript-language-types-bigint-type)
