@@ -121,9 +121,22 @@ impl HeapMarkAndSweep for SetHeapDataMut<'_, 'static> {
             set_data: _,
             values,
             object_index,
-            needs_primitive_rehashing: _,
+            needs_primitive_rehashing,
         } = self;
-        values.sweep_values(compactions);
         object_index.sweep_values(compactions);
+        let mut moved = false;
+        for value in values.iter_mut() {
+            let Some(value) = value else {
+                continue;
+            };
+            let old_value = *value;
+            value.sweep_values(compactions);
+            // A value that moved hashes differently now; the table is rebuilt
+            // before the next lookup (see rehash_set_if_needed).
+            moved |= old_value != *value;
+        }
+        if moved {
+            needs_primitive_rehashing.store(true, core::sync::atomic::Ordering::Relaxed);
+        }
     }
 }
