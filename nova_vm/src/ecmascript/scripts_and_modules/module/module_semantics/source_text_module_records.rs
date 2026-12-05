@@ -1634,8 +1634,19 @@ pub fn parse_module<'a>(
     source_text: String,
     realm: Realm,
     host_defined: Option<HostDefined>,
+    // `Some` parses the module as JSX, importing the automatic runtime from
+    // `{jsx_import_source}/jsx-runtime`. Per module, because JSX changes how
+    // TypeScript type assertions parse. Not feature gated so that enabling
+    // `jsx` doesn't change the signature for other crates in the build.
+    jsx_import_source: Option<&str>,
     gc: NoGcScope<'a, '_>,
 ) -> Result<SourceTextModule<'a>, Vec<OxcDiagnostic>> {
+    #[cfg(not(feature = "jsx"))]
+    if jsx_import_source.is_some() {
+        return Err(vec![OxcDiagnostic::error(
+            "JSX requires the `jsx` feature of nova_vm",
+        )]);
+    }
     let realm = realm.bind(gc);
     // 1. Let body be ParseText(sourceText, Module).
     // SAFETY: Script keeps the SourceCode reference alive in the Heap, thus
@@ -1647,6 +1658,8 @@ pub fn parse_module<'a>(
             SourceCodeType::Module,
             #[cfg(feature = "typescript")]
             true,
+            #[cfg(feature = "jsx")]
+            jsx_import_source,
             gc,
         )
     };

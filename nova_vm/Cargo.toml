@@ -28,6 +28,7 @@ oxc_regular_expression = { workspace = true }
 oxc_semantic = { workspace = true }
 oxc_span = { workspace = true }
 oxc_syntax = { workspace = true }
+oxc_transformer = { workspace = true, optional = true }
 rand = { workspace = true }
 regex = { workspace = true, optional = true }
 ryu-js = { workspace = true }
@@ -70,6 +71,7 @@ shared-array-buffer = ["array-buffer", "dep:ecmascript_atomics"]
 weak-refs = []
 set = []
 typescript = []
+jsx = ["dep:oxc_transformer"]
 temporal = ["dep:temporal_rs"]
 
 # Enables features defined by [Annex B](https://tc39.es/ecma262/#sec-additional-ecmascript-features-for-web-browsers)
