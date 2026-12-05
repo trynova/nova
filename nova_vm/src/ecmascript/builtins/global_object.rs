@@ -231,6 +231,8 @@ pub(crate) fn perform_eval<'gc>(
             source_type,
             #[cfg(feature = "typescript")]
             false,
+            #[cfg(feature = "jsx")]
+            None,
             gc.nogc(),
         )
     };

@@ -180,6 +180,7 @@ impl HostHooks for CliHostHooks {
             source_text,
             referrer.realm(agent, gc),
             Some(Rc::new(specifier_target.clone())),
+            None,
             gc,
         )
         .map(|m| {

@@ -142,6 +142,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                             source_text.unbind(),
                             realm,
                             Some(Rc::new(absolute_path.clone())),
+                            None,
                             gc.nogc(),
                         ) {
                             Ok(module) => module,

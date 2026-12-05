@@ -8,6 +8,8 @@
 //! SourceCode for their function source text.
 
 use core::fmt::Debug;
+#[cfg(feature = "jsx")]
+use std::path::Path;
 
 use oxc_allocator::Allocator;
 use oxc_ast::ast;
@@ -15,6 +17,8 @@ use oxc_diagnostics::OxcDiagnostic;
 use oxc_parser::{Parser, ParserReturn};
 use oxc_semantic::{AstNodes, Scoping, SemanticBuilder, SemanticBuilderReturn};
 use oxc_span::SourceType;
+#[cfg(feature = "jsx")]
+use oxc_transformer::{JsxOptions, JsxRuntime, TransformOptions, Transformer};
 
 use crate::{
     ecmascript::{HeapString, String, execution::Agent},
@@ -84,10 +88,15 @@ impl<'a> SourceCode<'a> {
         source: String,
         source_type: SourceCodeType,
         #[cfg(feature = "typescript")] typescript: bool,
+        #[cfg(feature = "jsx")] jsx_import_source: Option<&str>,
         gc: NoGcScope<'a, '_>,
     ) -> Result<ParseResult<'a>, Vec<OxcDiagnostic>> {
         #[cfg(not(feature = "typescript"))]
         let typescript = false;
+        #[cfg(feature = "jsx")]
+        let jsx = jsx_import_source.is_some();
+        #[cfg(not(feature = "jsx"))]
+        let jsx = false;
         // If the source code is not a heap string, pad it with whitespace and
         // allocate it on the heap. This makes it safe (for some definition of
         // "safe") for the any functions created referring to this source code
@@ -157,7 +166,9 @@ impl<'a> SourceCode<'a> {
                 // no module declarations or TLA. If that passes and we're
                 // strict, then we parse the script as a module which sets
                 // strict mode on.
-                let source_type = SourceType::script().with_typescript(typescript);
+                let source_type = SourceType::script()
+                    .with_typescript(typescript)
+                    .with_jsx(jsx);
                 let sloppy_result = Parser::new(&allocator, source_text, source_type).parse();
                 if strict {
                     let ParserReturn {
@@ -194,7 +205,7 @@ impl<'a> SourceCode<'a> {
                         );
                     }
 
-                    let source_type = SourceType::mjs().with_typescript(typescript);
+                    let source_type = SourceType::mjs().with_typescript(typescript).with_jsx(jsx);
                     let strict_result = Parser::new(&allocator, source_text, source_type).parse();
                     if strict_result.panicked {
                         let errors = strict_result.errors;
@@ -207,13 +218,16 @@ impl<'a> SourceCode<'a> {
                 }
             }
             SourceCodeType::Module => {
-                let source_type = SourceType::mjs().with_typescript(typescript);
+                let source_type = SourceType::mjs().with_typescript(typescript).with_jsx(jsx);
                 Parser::new(&allocator, source_text, source_type).parse()
             }
         };
 
+        #[cfg_attr(not(feature = "jsx"), allow(unused_mut))]
         let ParserReturn {
-            errors, program, ..
+            errors,
+            mut program,
+            ..
         } = parser_result;
 
         if !errors.is_empty() {
@@ -227,7 +241,40 @@ impl<'a> SourceCode<'a> {
         if !errors.is_empty() {
             return Err(errors);
         }
+
+        // The bytecode compiler doesn't handle JSX, so lower it to calls first.
+        #[cfg(feature = "jsx")]
+        let (scoping, nodes) = if let Some(import_source) = jsx_import_source {
+            let options = TransformOptions {
+                jsx: JsxOptions {
+                    runtime: JsxRuntime::Automatic,
+                    import_source: Some(import_source.to_owned()),
+                    ..JsxOptions::enable()
+                },
+                ..TransformOptions::default()
+            };
+            let path = Path::new(if typescript {
+                "module.tsx"
+            } else {
+                "module.jsx"
+            });
+            let transformed = Transformer::new(&allocator, path, &options)
+                .build_with_scoping(semantic.into_scoping(), &mut program);
+            if !transformed.errors.is_empty() {
+                return Err(transformed.errors);
+            }
+            // The transform changed the tree, so the semantic data is stale.
+            let SemanticBuilderReturn { errors, semantic } = SemanticBuilder::new().build(&program);
+            if !errors.is_empty() {
+                return Err(errors);
+            }
+            semantic.into_scoping_and_nodes()
+        } else {
+            semantic.into_scoping_and_nodes()
+        };
+        #[cfg(not(feature = "jsx"))]
         let (scoping, nodes) = semantic.into_scoping_and_nodes();
+
         let is_strict = source_type.is_strict() || program.has_use_strict_directive();
 
         // SAFETY: Caller guarantees that they will drop the Program before
@@ -401,6 +448,8 @@ mod test {
                 SourceCodeType::Script { strict: false },
                 #[cfg(feature = "typescript")]
                 false,
+                #[cfg(feature = "jsx")]
+                None,
                 gc.nogc(),
             )
         }
@@ -425,6 +474,8 @@ mod test {
                 SourceCodeType::Script { strict: true },
                 #[cfg(feature = "typescript")]
                 false,
+                #[cfg(feature = "jsx")]
+                None,
                 gc.nogc(),
             )
         }
@@ -449,6 +500,8 @@ mod test {
                 SourceCodeType::Script { strict: true },
                 #[cfg(feature = "typescript")]
                 false,
+                #[cfg(feature = "jsx")]
+                None,
                 gc.nogc(),
             )
         }
@@ -464,5 +517,33 @@ mod test {
         // SourceCodes vector invalidates the Program's references into the
         // allocator, this should catch that under Miri.
         assert!(body[0].is_declaration());
+    }
+
+    #[cfg(feature = "jsx")]
+    #[test]
+    fn jsx_imports_runtime_from_host_source() {
+        let (mut gc, mut scope) = unsafe { GcScope::create_root() };
+        let mut gc = GcScope::new(&mut gc, &mut scope);
+        let mut agent = Agent::new(AgentOptions::default(), &DefaultHostHooks);
+        initialize_default_realm(&mut agent, gc.reborrow());
+
+        let source_text = String::from_static_str(&mut agent, "export default <div />;", gc.nogc());
+        // SAFETY: tests.
+        let ParseResult { body, .. } = unsafe {
+            SourceCode::parse_source(
+                &mut agent,
+                source_text,
+                SourceCodeType::Module,
+                #[cfg(feature = "typescript")]
+                false,
+                Some("some-lib"),
+                gc.nogc(),
+            )
+        }
+        .unwrap();
+        let oxc_ast::ast::Statement::ImportDeclaration(import) = &body[0] else {
+            panic!("expected the JSX runtime import first");
+        };
+        assert_eq!(import.source.value, "some-lib/jsx-runtime");
     }
 }

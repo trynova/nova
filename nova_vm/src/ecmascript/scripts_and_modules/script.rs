@@ -240,6 +240,10 @@ pub fn parse_script<'a>(
             source_type,
             #[cfg(feature = "typescript")]
             true,
+            // The automatic JSX runtime inserts an `import`, which a Script
+            // can't contain.
+            #[cfg(feature = "jsx")]
+            None,
             gc,
         )
     };

@@ -237,6 +237,8 @@ pub(crate) fn create_dynamic_function<'a>(
             SourceCodeType::Script { strict: false },
             #[cfg(feature = "typescript")]
             false,
+            #[cfg(feature = "jsx")]
+            None,
             gc.nogc(),
         )
     };
