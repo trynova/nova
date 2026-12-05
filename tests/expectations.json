@@ -7008,7 +7008,6 @@
   "language/module-code/source-phase-import/reexport-source-binding-named-import.js": "FAIL",
   "language/module-code/source-phase-import/reexport-source-binding-namespace-get.js": "FAIL",
   "language/module-code/top-level-await/await-dynamic-import-rejection.js": "FAIL",
-  "language/module-code/top-level-await/dynamic-import-rejection.js": "FAIL",
   "language/module-code/top-level-await/fulfillment-order.js": "UNRESOLVED",
   "language/module-code/top-level-await/module-import-rejection-body.js": "FAIL",
   "language/module-code/top-level-await/module-import-rejection-tick.js": "FAIL",
