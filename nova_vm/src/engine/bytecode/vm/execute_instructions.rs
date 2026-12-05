@@ -17,12 +17,12 @@ use crate::{
         copy_data_properties, copy_data_properties_into_object, create_builtin_constructor,
         create_data_property_or_throw, create_unmapped_arguments_object, define_property_or_throw,
         evaluate_import_call, get_this_environment, get_this_value, get_value, has_property,
-        is_constructor, is_less_than, is_loosely_equal, is_private_reference,
-        is_property_reference, is_strictly_equal, is_super_reference, is_unresolvable_reference,
-        iterator_complete, iterator_value, make_constructor, make_method,
-        new_class_static_element_environment, new_declarative_environment, new_private_environment,
-        ordinary_function_create, ordinary_object_create_with_intrinsics, perform_eval,
-        private_element_find, put_value, resolve_binding, resolve_private_identifier,
+        initialize_class_constructor_fields, is_constructor, is_less_than, is_loosely_equal,
+        is_private_reference, is_property_reference, is_strictly_equal, is_super_reference,
+        is_unresolvable_reference, iterator_complete, iterator_value, make_constructor,
+        make_method, new_class_static_element_environment, new_declarative_environment,
+        new_private_environment, ordinary_function_create, ordinary_object_create_with_intrinsics,
+        perform_eval, private_element_find, put_value, resolve_binding, resolve_private_identifier,
         resolve_this_binding, set, set_function_name, throw_no_proxy_private_names,
         throw_read_undefined_or_null_error, to_boolean, to_number, to_number_primitive, to_numeric,
         to_numeric_primitive, to_object, to_property_key, to_property_key_complex,
@@ -42,7 +42,7 @@ use crate::{
         },
         throw_iterator_returned_non_object,
     },
-    heap::{ArenaAccessMut, ObjectEntry},
+    heap::{ArenaAccess, ArenaAccessMut, ObjectEntry},
 };
 
 use super::{
@@ -1220,10 +1220,12 @@ pub(super) fn execute_class_define_constructor<'gc>(
     let FunctionExpression {
         expression,
         compiled_bytecode,
+        compiled_field_initializer_bytecode,
         ..
     } = executable.fetch_function_expression(agent, instr.get_first_index(), gc.nogc());
     let function_expression = expression.get();
     let compiled_bytecode = *compiled_bytecode;
+    let compiled_field_initializer_bytecode = *compiled_field_initializer_bytecode;
     let has_constructor_parent = instr.get_second_bool();
 
     let function_prototype = if has_constructor_parent {
@@ -1252,6 +1254,8 @@ pub(super) fn execute_class_define_constructor<'gc>(
     if let Some(compiled_bytecode) = compiled_bytecode {
         function.get_mut(agent).compiled_bytecode = Some(compiled_bytecode.unbind());
     }
+    function.get_mut(agent).compiled_field_initializer_bytecode =
+        compiled_field_initializer_bytecode.unbind();
     set_function_name(agent, function, class_name.into(), None, gc.nogc());
     make_constructor(agent, function, Some(false), Some(proto), gc.nogc());
     function.get_mut(agent).ecmascript_function.home_object = Some(proto.into());
@@ -1776,10 +1780,26 @@ pub(super) fn execute_evaluate_super<'gc>(
         .bind(gc.nogc());
     // 9. Let F be thisER.[[FunctionObject]].
     // 10. Assert: F is an ECMAScript function object.
-    let Function::ECMAScriptFunction(_f) = this_er.get_function_object(agent) else {
+    let Function::ECMAScriptFunction(f) = this_er.get_function_object(agent) else {
         unreachable!();
     };
     // 11. Perform ? InitializeInstanceElements(result, F).
+    if let Some(initializer) = f.get(agent).compiled_field_initializer_bytecode {
+        let scoped_result = result.scope(agent, gc.nogc());
+        let f = f.unbind();
+        let initializer = initializer.unbind();
+        let o = result.unbind();
+        with_vm_gc(
+            agent,
+            vm,
+            |agent, gc| initialize_class_constructor_fields(agent, o, f, initializer, gc),
+            gc.reborrow(),
+        )
+        .unbind()?;
+        // 12. Return result.
+        vm.result = Some(scoped_result.get(agent).into());
+        return Ok(());
+    }
     // 12. Return result.
     vm.result = Some(result.unbind().into());
     Ok(())

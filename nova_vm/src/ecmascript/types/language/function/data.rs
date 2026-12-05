@@ -104,6 +104,9 @@ pub(crate) struct ECMAScriptFunctionHeapData<'a> {
     pub(crate) ecmascript_function: ECMAScriptFunctionObjectHeapData<'a>,
     /// Stores the compiled bytecode of an ECMAScript function.
     pub(crate) compiled_bytecode: Option<Executable<'a>>,
+    /// A derived class constructor's instance field and private method
+    /// initializers, run by SuperCall once `this` is bound.
+    pub(crate) compiled_field_initializer_bytecode: Option<Executable<'a>>,
     pub(crate) name: Option<String<'a>>,
 }
 
