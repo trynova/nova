@@ -4492,12 +4492,13 @@ impl<'a, 's, 'gc, 'scope> CompileEvaluation<'a, 's, 'gc, 'scope> for ast::Statem
             | Self::TSGlobalDeclaration(_) => {
                 unreachable!()
             }
-            // TODO: Implement TypeScript-specific statement compilation
-            Self::TSExportAssignment(_)
-            | Self::TSImportEqualsDeclaration(_)
-            | Self::TSNamespaceExportDeclaration(_) => {
-                unreachable!()
+            Self::TSNamespaceExportDeclaration(_) => {
+                ControlFlow::Continue(StatementContinue::Empty)
             }
+            // `import x = ...` that isn't type-only and `export =` are rejected
+            // when parsing, and type-only `import x = ...` has no code.
+            Self::TSImportEqualsDeclaration(_) => ControlFlow::Continue(StatementContinue::Empty),
+            Self::TSExportAssignment(_) => unreachable!(),
         }
     }
 }
