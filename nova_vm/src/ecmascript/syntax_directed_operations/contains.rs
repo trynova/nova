@@ -671,13 +671,15 @@ impl Contains for ast::TSEnumDeclaration<'_> {
 
 impl Contains for ast::TSModuleDeclaration<'_> {
     fn contains(&self, _symbol: ContainsSymbol) -> bool {
-        unreachable!()
+        // Only type-only or ambient ones get this far, and they have no code.
+        false
     }
 }
 
 impl Contains for ast::TSImportEqualsDeclaration<'_> {
     fn contains(&self, _symbol: ContainsSymbol) -> bool {
-        unreachable!()
+        // Only type-only or ambient ones get this far, and they have no code.
+        false
     }
 }
 

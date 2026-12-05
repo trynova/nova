@@ -1734,8 +1734,10 @@ pub fn parse_module<'a>(
             ast::ModuleDeclaration::ExportAllDeclaration(_)
             | ast::ModuleDeclaration::ExportDefaultDeclaration(_)
             | ast::ModuleDeclaration::ExportNamedDeclaration(_) => {}
-            ast::ModuleDeclaration::TSExportAssignment(_)
-            | ast::ModuleDeclaration::TSNamespaceExportDeclaration(_) => unreachable!(),
+            // `export as namespace` only names a global for declaration files.
+            ast::ModuleDeclaration::TSNamespaceExportDeclaration(_) => {}
+            // Rejected when parsing.
+            ast::ModuleDeclaration::TSExportAssignment(_) => unreachable!(),
         }
     }
     // 6. Let indirectExportEntries be a new empty List.
@@ -1755,6 +1757,10 @@ pub fn parse_module<'a>(
             ast::ModuleDeclaration::ExportDefaultDeclaration(ee) => {
                 match &ee.declaration {
                     ast::ExportDefaultDeclarationKind::FunctionDeclaration(ee) => {
+                        #[cfg(feature = "typescript")]
+                        if ee.is_typescript_syntax() {
+                            continue;
+                        }
                         // ExportDeclaration : export default HoistableDeclaration
                         // 1. Let names be the BoundNames of HoistableDeclaration.
                         // 2. Let localName be the sole element of names.
@@ -1906,6 +1912,13 @@ pub fn parse_module<'a>(
                     //  ExportDeclaration : export Declaration
                     //  ExportDeclaration : export VariableStatement
                     if let Some(decl) = &ee.declaration {
+                        // Overload signatures and `declare function` export nothing.
+                        #[cfg(feature = "typescript")]
+                        if let ast::Declaration::FunctionDeclaration(f) = decl
+                            && f.is_typescript_syntax()
+                        {
+                            continue;
+                        }
                         // 1. Let entries be a new empty List.
                         // 2. Let names be the BoundNames of Declaration.
                         // 2. Let names be the BoundNames of VariableStatement.
@@ -1976,8 +1989,10 @@ pub fn parse_module<'a>(
                 }
             }
             ast::ModuleDeclaration::ImportDeclaration(_) => {}
-            ast::ModuleDeclaration::TSExportAssignment(_)
-            | ast::ModuleDeclaration::TSNamespaceExportDeclaration(_) => unreachable!(),
+            // `export as namespace` only names a global for declaration files.
+            ast::ModuleDeclaration::TSNamespaceExportDeclaration(_) => {}
+            // Rejected when parsing.
+            ast::ModuleDeclaration::TSExportAssignment(_) => unreachable!(),
         }
     }
 

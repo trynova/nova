@@ -46,6 +46,10 @@ impl<'a, 's, 'gc, 'scope> CompileEvaluation<'a, 's, 'gc, 'scope>
             //  ExportDeclaration : export default HoistableDeclaration
             // 1. Return ? Evaluation of HoistableDeclaration.
             ast::ExportDefaultDeclarationKind::FunctionDeclaration(decl) => {
+                #[cfg(feature = "typescript")]
+                if decl.is_typescript_syntax() {
+                    return ControlFlow::Continue(());
+                }
                 if decl.id.is_none() {
                     ctx.add_instruction_with_constant(
                         Instruction::StoreConstant,

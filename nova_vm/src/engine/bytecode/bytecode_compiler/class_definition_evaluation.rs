@@ -224,7 +224,8 @@ impl<'a, 's, 'gc, 'scope> CompileEvaluation<'a, 's, 'gc, 'scope> for ast::Class<
         // 11. Else, let constructor be the ConstructorMethod of ClassBody.
         let constructor = self.body.body.iter().find_map(|class_element| {
             if let ast::ClassElement::MethodDefinition(c) = class_element {
-                if c.kind.is_constructor() {
+                // Constructor overload signatures have no body.
+                if c.kind.is_constructor() && c.value.body.is_some() {
                     Some(c)
                 } else {
                     None
@@ -445,6 +446,14 @@ impl<'a, 's, 'gc, 'scope> CompileEvaluation<'a, 's, 'gc, 'scope> for ast::Class<
         // 25. For each ClassElement e of elements, do
         let mut computed_field_initialiser_count: u32 = 0;
         for e in self.body.body.iter() {
+            // Abstract and `declare` members, overload signatures and index
+            // signatures only exist in the type system.
+            #[cfg(feature = "typescript")]
+            if e.is_typescript_syntax()
+                || matches!(e, ast::ClassElement::PropertyDefinition(prop) if prop.declare)
+            {
+                continue;
+            }
             let is_static: bool;
             let element = match e {
                 ast::ClassElement::StaticBlock(static_block) => {
@@ -1102,9 +1111,9 @@ impl<'a, 's, 'gc, 'scope> CompileEvaluation<'a, 's, 'gc, 'scope> for ast::Static
                     is_constant_declaration.set(false);
                 }
                 LexicallyScopedDeclaration::Function(decl) => {
-                    // Skip function declarations with declare modifier - they are TypeScript ambient declarations
+                    // Skip `declare function` and overload signatures.
                     #[cfg(feature = "typescript")]
-                    if decl.declare {
+                    if decl.is_typescript_syntax() {
                         return;
                     }
 
