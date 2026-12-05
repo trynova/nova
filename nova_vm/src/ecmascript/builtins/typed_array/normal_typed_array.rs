@@ -31,8 +31,8 @@ use crate::{
         ordinary_define_own_property, ordinary_delete, ordinary_get, ordinary_get_own_property,
         ordinary_has_property_entry, ordinary_prevent_extensions, ordinary_set, ordinary_try_get,
         ordinary_try_has_property, ordinary_try_set, set, to_big_int, to_big_int_primitive,
-        to_boolean, to_number, to_number_primitive, typed_array_create_from_data_block,
-        typed_array_species_create_with_length, unwrap_try,
+        to_boolean, to_number, to_number_primitive, typed_array_create,
+        typed_array_create_from_data_block, typed_array_species_create_with_length, unwrap_try,
     },
     engine::{Bindable, GcScope, HeapRootData, NoGcScope, Scopable, Scoped, bindable_handle},
     heap::{
@@ -301,6 +301,35 @@ impl<'gc> VoidArray<'gc> {
 ///
 /// An `i8` view into an ArrayBuffer.
 pub type Uint8Array<'a> = GenericTypedArray<'a, u8>;
+
+/// Create a `Uint8Array` backed by a fresh `ArrayBuffer` holding a copy of
+/// `bytes`.
+pub fn uint8_array_from_slice<'gc>(
+    agent: &mut Agent,
+    bytes: &[u8],
+    gc: NoGcScope<'gc, '_>,
+) -> JsResult<'gc, Uint8Array<'gc>> {
+    let len = bytes.len();
+    let ab = ArrayBuffer::new(agent, len, gc)?;
+    if len > 0 {
+        ab.as_mut_slice(agent)[..len].copy_from_slice(bytes);
+    }
+    let realm = agent.current_realm(gc);
+    let proto = agent
+        .get_realm_record_by_id(realm)
+        .intrinsics()
+        .uint8_array_prototype();
+    let ta = typed_array_create::<u8>(agent, Some(proto.into()));
+    // SAFETY: ta was just created and is not yet initialised.
+    unsafe { ta.initialise_data(agent, ab, 0, Some((len, len))) };
+    Ok(ta.bind(gc))
+}
+
+/// Copy the bytes viewed by a `Uint8Array` into a `Vec<u8>`.
+pub fn uint8_array_copy_to_vec(agent: &Agent, ta: Uint8Array) -> Vec<u8> {
+    ta.as_slice(agent).to_vec()
+}
+
 /// ### [19.3.35 Uint8Array ( . . . )](https://tc39.es/ecma262/#sec-uint8array)
 ///
 /// A `u8` view into an ArrayBuffer.

@@ -1456,6 +1456,22 @@ impl Agent {
         &mut self,
         module: SourceTextModule,
         host_defined: Option<HostDefined>,
+        gc: GcScope<'gc, '_>,
+    ) -> JsResult<'gc, Value<'gc>> {
+        match self.run_module_keeping_promise(module, host_defined, gc)? {
+            // Note: module evaluation is still pending.
+            Value::Promise(_) => Ok(Value::Undefined),
+            result => Ok(result),
+        }
+    }
+
+    /// Like [`Agent::run_module`], but returns the evaluation promise when the
+    /// module has not finished evaluating (top-level `await`), so the host can
+    /// observe a rejection that happens after the first `await`.
+    pub fn run_module_keeping_promise<'gc>(
+        &mut self,
+        module: SourceTextModule,
+        host_defined: Option<HostDefined>,
         mut gc: GcScope<'gc, '_>,
     ) -> JsResult<'gc, Value<'gc>> {
         let module = module.bind(gc.nogc());
@@ -1472,16 +1488,12 @@ impl Agent {
         result.unbind()?;
 
         module.link(self, gc.nogc()).unbind()?;
-        if let Some(result) = module
-            .unbind()
-            .evaluate(self, gc.reborrow())
-            .unbind()
-            .try_get_result(self, gc.into_nogc())
-        {
-            // Note: module resolved synchronously.
-            result
-        } else {
-            Ok(Value::Undefined)
+        let promise = module.unbind().evaluate(self, gc.reborrow()).unbind();
+        let gc = gc.into_nogc();
+        let promise = promise.bind(gc);
+        match promise.try_get_result(self, gc) {
+            Some(result) => result,
+            None => Ok(promise.into()),
         }
     }
 }
