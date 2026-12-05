@@ -9,11 +9,11 @@ use core::ops::ControlFlow;
 use crate::{
     ecmascript::{
         Agent, ArgumentsList, Array, BUILTIN_STRING_MEMORY, BuiltinConstructorFunction,
-        ECMAScriptCodeEvaluationState, Environment, ExceptionType, ExecutionContext, Function,
-        InternalMethods, InternalSlots, IteratorRecord, JsError, JsResult, KeyedGroup, Number,
-        Object, OrdinaryObject, PrivateName, PropertyDescriptor, PropertyKey, PropertyKeySet,
-        PropertyLookupCache, ProtoIntrinsics, Realm, SetResult, SmallInteger, String, TryError,
-        TryGetResult, TryHasResult, TryResult, Value, array_create,
+        ECMAScriptCodeEvaluationState, ECMAScriptFunction, Environment, ExceptionType,
+        ExecutionContext, Function, InternalMethods, InternalSlots, IteratorRecord, JsError,
+        JsResult, KeyedGroup, Number, Object, OrdinaryObject, PrivateName, PropertyDescriptor,
+        PropertyKey, PropertyKeySet, PropertyLookupCache, ProtoIntrinsics, Realm, SetResult,
+        SmallInteger, String, TryError, TryGetResult, TryHasResult, TryResult, Value, array_create,
         canonicalize_keyed_collection_key, get_iterator, if_abrupt_close_iterator, is_callable,
         is_constructor, iterator_close_with_error, iterator_step_value, js_result_into_try,
         new_class_field_initializer_environment, require_object_coercible, to_length, to_object,
@@ -21,7 +21,7 @@ use crate::{
         try_to_length, try_validate_non_revoked_proxy, unwrap_try, validate_non_revoked_proxy,
     },
     engine::{
-        Bindable, GcScope, NoGcScope, Rootable, Scopable, ScopableCollection, Scoped,
+        Bindable, Executable, GcScope, NoGcScope, Rootable, Scopable, ScopableCollection, Scoped,
         ScopedCollection, Vm, instanceof_operator,
     },
     heap::{ArenaAccess, ElementDescriptor, ObjectEntry, WellKnownSymbols},
@@ -2744,6 +2744,48 @@ pub(crate) fn initialize_instance_elements<'a>(
         agent.pop_execution_context();
         result?;
     }
+    Ok(())
+}
+
+/// InitializeInstanceElements for a derived class constructor whose field
+/// initializers were compiled separately. Runs them against the object that
+/// `super()` returned.
+pub(crate) fn initialize_class_constructor_fields<'a>(
+    agent: &mut Agent,
+    o: Object,
+    constructor: ECMAScriptFunction,
+    bytecode: Executable,
+    gc: GcScope<'a, '_>,
+) -> JsResult<'a, ()> {
+    if o.is_proxy() {
+        return Err(throw_no_proxy_private_names(agent, gc.into_nogc()));
+    }
+    let o = o.bind(gc.nogc());
+    let constructor = constructor.bind(gc.nogc());
+    let bytecode = bytecode.bind(gc.nogc());
+    let data = &constructor.get(agent).ecmascript_function;
+    let outer_env = data.environment;
+    let outer_priv_env = data.private_environment;
+    let source_code = data.source_code;
+    let realm = data.realm;
+    let f: Function = constructor.into();
+    let decl_env = new_class_field_initializer_environment(agent, f, o, outer_env, gc.nogc());
+    agent.push_execution_context(ExecutionContext {
+        ecmascript_code: Some(ECMAScriptCodeEvaluationState {
+            lexical_environment: Environment::Function(decl_env.unbind()),
+            variable_environment: Environment::Function(decl_env.unbind()),
+            private_environment: outer_priv_env.unbind(),
+            is_strict_mode: true,
+            source_code: source_code.unbind(),
+        }),
+        function: Some(f.unbind()),
+        realm: realm.unbind(),
+        script_or_module: None,
+    });
+    let bytecode = bytecode.scope(agent, gc.nogc());
+    let result = Vm::execute(agent, bytecode, None, gc).into_js_result();
+    agent.pop_execution_context();
+    result?;
     Ok(())
 }
 
