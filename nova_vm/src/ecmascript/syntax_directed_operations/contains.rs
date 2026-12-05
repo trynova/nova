@@ -664,8 +664,14 @@ impl Contains for ast::VariableDeclarator<'_> {
 }
 
 impl Contains for ast::TSEnumDeclaration<'_> {
-    fn contains(&self, _symbol: ContainsSymbol) -> bool {
-        unreachable!()
+    fn contains(&self, symbol: ContainsSymbol) -> bool {
+        // Enum member initializers are evaluated, so they can contain `await`.
+        self.body.members.iter().any(|member| {
+            member
+                .initializer
+                .as_ref()
+                .is_some_and(|initializer| initializer.contains(symbol))
+        })
     }
 }
 

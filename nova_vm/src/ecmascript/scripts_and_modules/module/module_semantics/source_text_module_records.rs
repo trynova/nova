@@ -1864,6 +1864,11 @@ pub fn parse_module<'a>(
                 }
             }
             ast::ModuleDeclaration::ExportNamedDeclaration(ee) => {
+                // Type-only exports are erased by TypeScript.
+                #[cfg(feature = "typescript")]
+                if ee.export_kind.is_type() {
+                    continue;
+                }
                 if let Some(source) = &ee.source {
                     // export { a, b as c } from "source";
                     //  ExportSpecifier : ModuleExportName
@@ -1873,6 +1878,11 @@ pub fn parse_module<'a>(
                     requested_modules.push(module_request);
                     debug_assert!(ee.declaration.is_none());
                     for entry in ee.specifiers.iter() {
+                        // Type-only specifiers are erased by TypeScript.
+                        #[cfg(feature = "typescript")]
+                        if entry.export_kind.is_type() {
+                            continue;
+                        }
                         // 1. Let sourceName be the StringValue of the first ModuleExportName.
                         let source_name = String::from_str(agent, entry.local.name().as_str(), gc);
                         // 2. Let exportName be the StringValue of the second ModuleExportName.
@@ -1906,6 +1916,18 @@ pub fn parse_module<'a>(
                     //  ExportDeclaration : export Declaration
                     //  ExportDeclaration : export VariableStatement
                     if let Some(decl) = &ee.declaration {
+                        // oxc's BoundNames yields nothing for enums, but a non-ambient
+                        // enum has a runtime binding.
+                        #[cfg(feature = "typescript")]
+                        if let ast::Declaration::TSEnumDeclaration(e) = decl
+                            && !e.declare
+                        {
+                            let name = String::from_str(agent, e.id.name.as_str(), gc);
+                            local_export_entries.push(LocalExportEntryRecord {
+                                local_name: name,
+                                export_name: name,
+                            });
+                        }
                         // 1. Let entries be a new empty List.
                         // 2. Let names be the BoundNames of Declaration.
                         // 2. Let names be the BoundNames of VariableStatement.
@@ -1926,6 +1948,11 @@ pub fn parse_module<'a>(
                         // 4. Return entries.
                     } else {
                         for entry in ee.specifiers.iter() {
+                            // Type-only specifiers are erased by TypeScript.
+                            #[cfg(feature = "typescript")]
+                            if entry.export_kind.is_type() {
+                                continue;
+                            }
                             // 1. Let sourceName be the StringValue of the first ModuleExportName.
                             let source_name =
                                 String::from_str(agent, entry.local.name().as_str(), gc);
@@ -1953,6 +1980,11 @@ pub fn parse_module<'a>(
                 }
             }
             ast::ModuleDeclaration::ExportAllDeclaration(ee) => {
+                // Type-only exports are erased by TypeScript.
+                #[cfg(feature = "typescript")]
+                if ee.export_kind.is_type() {
+                    continue;
+                }
                 if let Some(exported) = &ee.exported {
                     // c. Else,
                     // i. Append ee to indirectExportEntries.
