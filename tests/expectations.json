@@ -6970,7 +6970,6 @@
   "language/module-code/ambiguous-export-bindings/error-export-from-named.js": "FAIL",
   "language/module-code/ambiguous-export-bindings/error-import-named-as.js": "FAIL",
   "language/module-code/ambiguous-export-bindings/error-import-named.js": "FAIL",
-  "language/module-code/ambiguous-export-bindings/import-and-export-propagates-binding.js": "FAIL",
   "language/module-code/ambiguous-export-bindings/namespace-unambiguous-if-export-star-as-from-and-import-star-as-and-export.js": "FAIL",
   "language/module-code/ambiguous-export-bindings/namespace-unambiguous-if-import-source-and-export.js": "FAIL",
   "language/module-code/ambiguous-export-bindings/namespace-unambiguous-if-import-star-as-and-export.js": "FAIL",
