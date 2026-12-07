@@ -25,12 +25,13 @@ use crate::{
 };
 
 /// Hook signature for `[[GetOwnProperty]]` on exotic embedder objects.
-pub type EmbedderGetOwnPropertyFn = for<'gc, 'scope> fn(
-    &mut Agent,
-    EmbedderObject<'static>,
-    property_key: PropertyKey<'static>,
-    GcScope<'gc, 'scope>,
-) -> JsResult<'gc, Option<PropertyDescriptor<'gc>>>;
+pub type EmbedderGetOwnPropertyFn =
+    for<'gc, 'scope> fn(
+        &mut Agent,
+        EmbedderObject<'static>,
+        property_key: PropertyKey<'static>,
+        GcScope<'gc, 'scope>,
+    ) -> JsResult<'gc, Option<PropertyDescriptor<'gc>>>;
 
 /// Hook signature for `[[DefineOwnProperty]]` on exotic embedder objects.
 pub type EmbedderDefineOwnPropertyFn = for<'gc, 'scope> fn(
