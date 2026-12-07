@@ -103,7 +103,7 @@ impl<'a> Promise<'a> {
     }
 
     /// ### [27.2.4.7.1 PromiseResolve ( C, x )](https://tc39.es/ecma262/#sec-promise-resolve)
-    pub(crate) fn resolve(
+    pub fn resolve(
         agent: &mut Agent,
         x: Value,
         mut gc: GcScope<'a, '_>,

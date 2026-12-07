@@ -54,7 +54,8 @@ impl<'slice, 'value> ArgumentsList<'slice, 'value> {
     }
 
     /// Create an ArgumentsList from a Value slice.
-    pub(crate) fn from_mut_slice(slice: &'slice mut [Value<'value>]) -> Self {
+    /// Create an ArgumentsList from a mutable slice of JS values.
+    pub fn from_mut_slice(slice: &'slice mut [Value<'value>]) -> Self {
         Self {
             // SAFETY: The Value lifetime is moved over to the PhantomData.
             slice: unsafe {
@@ -777,7 +778,7 @@ pub fn create_builtin_function<'a>(
     let initial_name = if let Some(prefix) = args.prefix {
         // 12. Else,
         // a. Perform SetFunctionName(func, name, prefix).
-        String::from_string(agent, format!("{} {}", args.name, prefix), gc)
+        String::from_string(agent, format!("{prefix} {}", args.name), gc)
     } else {
         // 11. If prefix is not present, then
         // a. Perform SetFunctionName(func, name).

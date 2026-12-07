@@ -151,15 +151,10 @@ impl PromiseReactionJob {
                 .bind(gc.nogc());
                 // SAFETY: reaction is not shared.
                 let reaction = unsafe { reaction.take(agent) };
-                (
-                    result,
-                    reaction
-                        .get(agent)
-                        .capability
-                        .clone()
-                        .unwrap()
-                        .bind(gc.nogc()),
-                )
+                let Some(capability) = reaction.get(agent).capability.clone() else {
+                    return result.unbind().map(|_| ());
+                };
+                (result, capability.bind(gc.nogc()))
             }
             PromiseReactionHandler::Await(await_reaction) => {
                 assert!(reaction_data.capability.is_none());

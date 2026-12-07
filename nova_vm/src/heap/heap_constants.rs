@@ -383,26 +383,40 @@ impl IntrinsicObjectShapes {
     }
 }
 
+/// ECMAScript well-known symbols built into every realm.
 #[non_exhaustive]
 #[derive(Debug, Clone, Copy, Hash, PartialEq, Eq)]
-pub(crate) enum WellKnownSymbols {
+pub enum WellKnownSymbols {
+    /// Symbol.asyncIterator
     AsyncIterator,
+    /// Symbol.hasInstance
     HasInstance,
+    /// Symbol.isConcatSpreadable
     IsConcatSpreadable,
+    /// Symbol.iterator
     Iterator,
+    /// Symbol.match
     #[cfg(feature = "regexp")]
     Match,
+    /// Symbol.matchAll
     #[cfg(feature = "regexp")]
     MatchAll,
+    /// Symbol.replace
     #[cfg(feature = "regexp")]
     Replace,
+    /// Symbol.search
     #[cfg(feature = "regexp")]
     Search,
+    /// Symbol.species
     Species,
+    /// Symbol.split
     #[cfg(feature = "regexp")]
     Split,
+    /// Symbol.toPrimitive
     ToPrimitive,
+    /// Symbol.toStringTag
     ToStringTag,
+    /// Symbol.unscopables
     Unscopables,
 }
 

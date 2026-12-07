@@ -66,7 +66,7 @@ impl<'f> BoundFunction<'f> {
 /// boundArgs (a List of ECMAScript language values) and returns either a
 /// normal completion containing a function object or a throw completion. It is
 /// used to specify the creation of new bound function exotic objects.
-pub(crate) fn bound_function_create<'a>(
+pub fn bound_function_create<'a>(
     agent: &mut Agent,
     target_function: Function,
     bound_this: Value,

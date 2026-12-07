@@ -80,7 +80,7 @@ use crate::{
         OrdinaryObject, PROMISE_DISCRIMINANT, PROXY_DISCRIMINANT, PrimitiveObject,
         PrivateEnvironment, Promise, PromiseGroup, PromiseReaction, PropertyLookupCache, Proxy,
         Realm, STRING_DISCRIMINANT, STRING_ITERATOR_DISCRIMINANT, SYMBOL_DISCRIMINANT, Script,
-        SourceCode, SourceTextModule, StringIterator, Symbol,
+        SourceCode, SourceTextModule, StringIterator, Symbol, SyntheticModule,
     },
     heap::HeapMarkAndSweep,
 };
@@ -425,6 +425,7 @@ pub(crate) enum HeapRootData {
     Realm(Realm<'static>),
     Script(Script<'static>),
     SourceTextModule(SourceTextModule<'static>),
+    SyntheticModule(SyntheticModule<'static>),
     SourceCode(SourceCode<'static>),
     DeclarativeEnvironment(DeclarativeEnvironment<'static>),
     FunctionEnvironment(FunctionEnvironment<'static>),
@@ -600,6 +601,7 @@ impl HeapMarkAndSweep for HeapRootData {
             Self::Script(script) => script.mark_values(queues),
             Self::SourceCode(source_code) => source_code.mark_values(queues),
             Self::SourceTextModule(m) => m.mark_values(queues),
+            Self::SyntheticModule(m) => m.mark_values(queues),
             Self::DeclarativeEnvironment(declarative_environment_index) => {
                 declarative_environment_index.mark_values(queues)
             }
@@ -756,6 +758,7 @@ impl HeapMarkAndSweep for HeapRootData {
             Self::Script(script) => script.sweep_values(compactions),
             Self::SourceCode(source_code) => source_code.sweep_values(compactions),
             Self::SourceTextModule(m) => m.sweep_values(compactions),
+            Self::SyntheticModule(m) => m.sweep_values(compactions),
             Self::DeclarativeEnvironment(declarative_environment_index) => {
                 declarative_environment_index.sweep_values(compactions)
             }

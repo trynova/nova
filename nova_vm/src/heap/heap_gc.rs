@@ -30,6 +30,7 @@ use crate::{
         ModuleEnvironment, ModuleRequest, ObjectEnvironment, ObjectShape, OrdinaryObject,
         PrimitiveObject, PrivateEnvironment, Promise, PromiseGroup, PromiseReaction,
         PropertyLookupCache, Proxy, Realm, Script, SourceCode, SourceTextModule, StringIterator,
+        SyntheticModule,
         Symbol,
     },
     engine::{Bindable, Executable, GcScope},
@@ -127,6 +128,7 @@ pub(crate) fn heap_gc(agent: &mut Agent, root_realms: &mut [Option<Realm<'static
             #[cfg(feature = "shared-array-buffer")]
             shared_array_buffers,
             source_text_module_records,
+            synthetic_module_records,
             string_iterators,
             strings,
             string_lookup_table: _,
@@ -859,6 +861,19 @@ pub(crate) fn heap_gc(agent: &mut Agent, root_realms: &mut [Option<Realm<'static
                 }
             });
         }
+        if !queues.synthetic_module_records.is_empty() {
+            let mut synthetic_module_record_marks: Box<[SyntheticModule]> =
+                queues.synthetic_module_records.drain(..).collect();
+            synthetic_module_record_marks.sort();
+            synthetic_module_record_marks.iter().for_each(|&idx| {
+                let index = idx.get_index();
+                if bits.synthetic_module_records.set_bit(index, &bits.bits) {
+                    synthetic_module_records
+                        .get(index)
+                        .mark_values(&mut queues);
+                }
+            });
+        }
         if !queues.string_iterators.is_empty() {
             let mut string_generator_marks: Box<[StringIterator]> =
                 queues.string_iterators.drain(..).collect();
@@ -1305,6 +1320,7 @@ fn sweep(
         #[cfg(feature = "shared-array-buffer")]
         shared_array_buffers,
         source_text_module_records,
+        synthetic_module_records,
         string_iterators,
         strings,
         string_lookup_table,
@@ -2029,6 +2045,16 @@ fn sweep(
                     source_text_module_records,
                     &compactions,
                     &bits.source_text_module_records,
+                    &bits.bits,
+                );
+            });
+        }
+        if !synthetic_module_records.is_empty() {
+            s.spawn(|| {
+                sweep_heap_vector_values(
+                    synthetic_module_records,
+                    &compactions,
+                    &bits.synthetic_module_records,
                     &bits.bits,
                 );
             });

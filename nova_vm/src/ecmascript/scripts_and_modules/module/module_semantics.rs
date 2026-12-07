@@ -7,10 +7,12 @@
 mod abstract_module_records;
 mod cyclic_module_records;
 mod source_text_module_records;
+mod synthetic_module_records;
 
 pub use abstract_module_records::*;
 pub use cyclic_module_records::*;
 pub use source_text_module_records::*;
+pub use synthetic_module_records::*;
 
 use super::continue_dynamic_import;
 use ahash::AHasher;

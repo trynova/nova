@@ -18,5 +18,6 @@ mod type_conversion;
 pub(crate) use keyed_group::*;
 pub(crate) use operations_on_iterator_objects::*;
 pub(crate) use operations_on_objects::*;
+pub use operations_on_objects::call_function;
 pub(crate) use testing_and_comparison::*;
 pub(crate) use type_conversion::*;
