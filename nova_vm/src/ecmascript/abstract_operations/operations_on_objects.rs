@@ -1194,7 +1194,7 @@ pub(crate) fn create_property_key_list_from_array_like<'a, 'b>(
 }
 
 /// Abstract operation Call specialized for a Function.
-pub(crate) fn call_function<'gc>(
+pub fn call_function<'gc>(
     agent: &mut Agent,
     f: Function,
     v: Value,

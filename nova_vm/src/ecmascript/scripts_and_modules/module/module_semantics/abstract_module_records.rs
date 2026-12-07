@@ -11,6 +11,7 @@ use crate::{
 };
 
 use super::source_text_module_records::SourceTextModule;
+use super::synthetic_module_records::SyntheticModule;
 
 /// ### [16.2.1.5 Abstract Module Records](https://tc39.es/ecma262/#sec-abstract-module-records)
 #[derive(Debug)]
@@ -108,6 +109,7 @@ impl core::fmt::Debug for AbstractModule<'_> {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         match &self.0 {
             InnerAbstractModule::SourceTextModule(m) => m.fmt(f),
+            InnerAbstractModule::SyntheticModule(m) => m.fmt(f),
         }
     }
 }
@@ -117,6 +119,7 @@ impl<'m> AbstractModule<'m> {
     pub(super) fn as_source_text_module(self) -> Option<SourceTextModule<'m>> {
         match self.0 {
             InnerAbstractModule::SourceTextModule(m) => Some(m),
+            InnerAbstractModule::SyntheticModule(_) => None,
         }
     }
 }
@@ -124,6 +127,12 @@ impl<'m> AbstractModule<'m> {
 impl<'a> From<SourceTextModule<'a>> for AbstractModule<'a> {
     fn from(value: SourceTextModule<'a>) -> Self {
         Self(InnerAbstractModule::SourceTextModule(value))
+    }
+}
+
+impl<'a> From<SyntheticModule<'a>> for AbstractModule<'a> {
+    fn from(value: SyntheticModule<'a>) -> Self {
+        Self(InnerAbstractModule::SyntheticModule(value))
     }
 }
 
@@ -150,9 +159,9 @@ impl Rootable for AbstractModule<'_> {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-#[repr(transparent)]
 pub(crate) enum InnerAbstractModule<'a> {
     SourceTextModule(SourceTextModule<'a>),
+    SyntheticModule(SyntheticModule<'a>),
 }
 
 bindable_handle!(InnerAbstractModule);
@@ -161,6 +170,7 @@ impl From<InnerAbstractModule<'_>> for HeapRootData {
     fn from(value: InnerAbstractModule<'_>) -> Self {
         match value {
             InnerAbstractModule::SourceTextModule(s) => Self::from(s),
+            InnerAbstractModule::SyntheticModule(s) => Self::from(s),
         }
     }
 }
@@ -171,6 +181,7 @@ impl TryFrom<HeapRootData> for InnerAbstractModule<'_> {
     fn try_from(value: HeapRootData) -> Result<Self, Self::Error> {
         match value {
             HeapRootData::SourceTextModule(s) => Ok(Self::SourceTextModule(s)),
+            HeapRootData::SyntheticModule(s) => Ok(Self::SyntheticModule(s)),
             _ => Err(()),
         }
     }
@@ -295,36 +306,42 @@ impl AbstractModuleSlots for AbstractModule<'_> {
     ) -> Option<ModuleEnvironment<'a>> {
         match self.0 {
             InnerAbstractModule::SourceTextModule(m) => m.environment(agent, gc),
+            InnerAbstractModule::SyntheticModule(m) => m.environment(agent, gc),
         }
     }
 
     fn set_environment(self, agent: &mut Agent, env: ModuleEnvironment) {
         match self.0 {
             InnerAbstractModule::SourceTextModule(m) => m.set_environment(agent, env),
+            InnerAbstractModule::SyntheticModule(m) => m.set_environment(agent, env),
         }
     }
 
     fn namespace<'a>(self, agent: &Agent, gc: NoGcScope<'a, '_>) -> Option<Module<'a>> {
         match self.0 {
             InnerAbstractModule::SourceTextModule(m) => m.namespace(agent, gc),
+            InnerAbstractModule::SyntheticModule(m) => m.namespace(agent, gc),
         }
     }
 
     fn set_namespace(self, agent: &mut Agent, namespace: Module) {
         match self.0 {
             InnerAbstractModule::SourceTextModule(m) => m.set_namespace(agent, namespace),
+            InnerAbstractModule::SyntheticModule(m) => m.set_namespace(agent, namespace),
         }
     }
 
     fn realm<'a>(self, agent: &Agent, gc: NoGcScope<'a, '_>) -> Realm<'a> {
         match self.0 {
             InnerAbstractModule::SourceTextModule(m) => m.realm(agent, gc),
+            InnerAbstractModule::SyntheticModule(m) => m.realm(agent, gc),
         }
     }
 
     fn host_defined(self, agent: &Agent) -> Option<HostDefined> {
         match self.0 {
             InnerAbstractModule::SourceTextModule(m) => m.host_defined(agent),
+            InnerAbstractModule::SyntheticModule(m) => m.host_defined(agent),
         }
     }
 }
@@ -340,6 +357,9 @@ impl AbstractModuleMethods for AbstractModule<'_> {
             InnerAbstractModule::SourceTextModule(m) => {
                 m.load_requested_modules(agent, host_defined, gc)
             }
+            InnerAbstractModule::SyntheticModule(m) => {
+                m.load_requested_modules(agent, host_defined, gc)
+            }
         }
     }
 
@@ -351,6 +371,9 @@ impl AbstractModuleMethods for AbstractModule<'_> {
     ) -> Vec<String<'a>> {
         match self.0 {
             InnerAbstractModule::SourceTextModule(m) => {
+                m.get_exported_names(agent, export_start_set, gc)
+            }
+            InnerAbstractModule::SyntheticModule(m) => {
                 m.get_exported_names(agent, export_start_set, gc)
             }
         }
@@ -367,18 +390,23 @@ impl AbstractModuleMethods for AbstractModule<'_> {
             InnerAbstractModule::SourceTextModule(m) => {
                 m.resolve_export(agent, export_name, resolve_set, gc)
             }
+            InnerAbstractModule::SyntheticModule(m) => {
+                m.resolve_export(agent, export_name, resolve_set, gc)
+            }
         }
     }
 
     fn link<'a>(self, agent: &mut Agent, gc: NoGcScope<'a, '_>) -> JsResult<'a, ()> {
         match self.0 {
             InnerAbstractModule::SourceTextModule(m) => m.link(agent, gc),
+            InnerAbstractModule::SyntheticModule(m) => m.link(agent, gc),
         }
     }
 
     fn evaluate<'gc>(self, agent: &mut Agent, gc: GcScope<'gc, '_>) -> Promise<'gc> {
         match self.0 {
             InnerAbstractModule::SourceTextModule(m) => m.evaluate(agent, gc),
+            InnerAbstractModule::SyntheticModule(m) => m.evaluate(agent, gc),
         }
     }
 }
@@ -387,12 +415,14 @@ impl HeapMarkAndSweep for AbstractModule<'static> {
     fn mark_values(&self, queues: &mut WorkQueues) {
         match &self.0 {
             InnerAbstractModule::SourceTextModule(m) => m.mark_values(queues),
+            InnerAbstractModule::SyntheticModule(m) => m.mark_values(queues),
         }
     }
 
     fn sweep_values(&mut self, compactions: &CompactionLists) {
         match &mut self.0 {
             InnerAbstractModule::SourceTextModule(m) => m.sweep_values(compactions),
+            InnerAbstractModule::SyntheticModule(m) => m.sweep_values(compactions),
         }
     }
 }

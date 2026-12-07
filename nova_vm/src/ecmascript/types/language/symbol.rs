@@ -110,6 +110,7 @@ impl From<WellKnownSymbols> for Symbol<'static> {
 }
 
 impl WellKnownSymbols {
+    /// Convert this well-known symbol into a static PropertyKey.
     pub const fn to_property_key(self) -> PropertyKey<'static> {
         PropertyKey::Symbol(Symbol(BaseIndex::from_index_const(self as u32 as usize)))
     }

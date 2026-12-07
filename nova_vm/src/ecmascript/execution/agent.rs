@@ -87,7 +87,8 @@ pub struct JsError<'a>(Value<'a>);
 bindable_handle!(JsError);
 
 impl<'a> JsError<'a> {
-    pub(crate) fn new(value: Value<'a>) -> Self {
+    /// Create a thrown JavaScript error from any [`Value`].
+    pub fn new(value: Value<'a>) -> Self {
         Self(value)
     }
 
@@ -367,6 +368,9 @@ pub enum GrowSharedArrayBufferResult {
 /// Trait the Nova JavaScript engine to interact with the embedder. The embedder
 /// calls methods are defined by the ECMAScript specification.
 pub trait HostHooks: core::fmt::Debug {
+    /// Release host resources when the owning agent is destroyed.
+    fn agent_dropped(&self) {}
+
     /// ### [19.2.1.2 HostEnsureCanCompileStrings ( calleeRealm )](https://tc39.es/ecma262/#sec-hostensurecancompilestrings)
     #[allow(unused_variables)]
     fn ensure_can_compile_strings<'a>(
@@ -694,6 +698,12 @@ pub struct GcAgent {
     realm_roots: Vec<Option<Realm<'static>>>,
 }
 
+impl Drop for GcAgent {
+    fn drop(&mut self) {
+        self.agent.host_hooks.agent_dropped();
+    }
+}
+
 /// # ECMAScript Realm root
 ///
 /// As long as this is not passed back into GcAgent, the Realm it represents
@@ -904,6 +914,26 @@ pub struct Agent {
 }
 
 impl Agent {
+    /// Return the current realm's intrinsic iterator prototype.
+    pub fn iterator_prototype<'gc>(&self, gc: NoGcScope<'gc, '_>) -> Object<'gc> {
+        Object::from(
+            self.current_realm_record()
+                .intrinsics()
+                .iterator_prototype(),
+        )
+        .bind(gc)
+    }
+
+    /// Capture the active function names without executing JavaScript.
+    pub fn stack_function_names(&self, gc: NoGcScope<'_, '_>) -> Vec<std::string::String> {
+        self.execution_context_stack
+            .iter()
+            .rev()
+            .filter_map(|context| context.function)
+            .map(|function| function.name(self, gc).to_string_lossy(self).into_owned())
+            .collect()
+    }
+
     pub(crate) fn new(options: AgentOptions, host_hooks: &'static dyn HostHooks) -> Self {
         Self {
             heap: Heap::new(),

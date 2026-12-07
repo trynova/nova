@@ -192,7 +192,7 @@ impl PromisePrototype {
 }
 
 /// [27.2.5.4.1 PerformPromiseThen ( promise, onFulfilled, onRejected \[ , resultCapability \] )](https://tc39.es/ecma262/#sec-performpromisethen)
-pub(crate) fn perform_promise_then(
+pub fn perform_promise_then(
     agent: &mut Agent,
     promise: Promise,
     on_fulfilled: Value,

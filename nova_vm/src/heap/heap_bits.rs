@@ -43,7 +43,7 @@ use crate::{
         ModuleEnvironment, ModuleRequest, ObjectEnvironment, ObjectShape, OrdinaryObject,
         PrimitiveObject, PrivateEnvironment, Promise, PromiseGroup, PromiseReaction,
         PropertyLookupCache, Proxy, Realm, Script, SourceCode, SourceTextModule, StringIterator,
-        Symbol, Value, WeakKey,
+        Symbol, SyntheticModule, Value, WeakKey,
     },
     engine::Executable,
     heap::{
@@ -467,6 +467,7 @@ pub(crate) struct HeapBits {
     #[cfg(feature = "shared-array-buffer")]
     pub(super) shared_typed_arrays: BitRange,
     pub(super) source_text_module_records: BitRange,
+    pub(super) synthetic_module_records: BitRange,
     pub(super) string_iterators: BitRange,
     pub(super) strings: BitRange,
     pub(super) symbols: BitRange,
@@ -571,6 +572,7 @@ pub(crate) struct WorkQueues<'a> {
     #[cfg(feature = "shared-array-buffer")]
     pub(crate) shared_typed_arrays: Vec<SharedVoidArray<'static>>,
     pub(crate) source_text_module_records: Vec<SourceTextModule<'static>>,
+    pub(crate) synthetic_module_records: Vec<SyntheticModule<'static>>,
     pub(crate) string_iterators: Vec<StringIterator<'static>>,
     pub(crate) strings: Vec<HeapString<'static>>,
     pub(crate) symbols: Vec<Symbol<'static>>,
@@ -732,6 +734,8 @@ impl HeapBits {
             BitRange::from_bit_count_and_len(&mut bit_count, heap.shared_typed_arrays.len());
         let source_text_module_records =
             BitRange::from_bit_count_and_len(&mut bit_count, heap.source_text_module_records.len());
+        let synthetic_module_records =
+            BitRange::from_bit_count_and_len(&mut bit_count, heap.synthetic_module_records.len());
         let string_iterators =
             BitRange::from_bit_count_and_len(&mut bit_count, heap.string_iterators.len());
         let strings = BitRange::from_bit_count_and_len(&mut bit_count, heap.strings.len());
@@ -839,6 +843,7 @@ impl HeapBits {
             #[cfg(feature = "shared-array-buffer")]
             shared_typed_arrays,
             source_text_module_records,
+            synthetic_module_records,
             string_iterators,
             strings,
             symbols,
@@ -1104,6 +1109,7 @@ impl<'a> WorkQueues<'a> {
             source_text_module_records: Vec::with_capacity(
                 heap.source_text_module_records.len() / 4,
             ),
+            synthetic_module_records: Vec::with_capacity(heap.synthetic_module_records.len() / 4),
             string_iterators: Vec::with_capacity(heap.string_iterators.len() / 4),
             strings: Vec::with_capacity((heap.strings.len() / 4).max(BUILTIN_STRINGS_LIST.len())),
             symbols: Vec::with_capacity((heap.symbols.len() / 4).max(13)),
@@ -1210,6 +1216,7 @@ impl<'a> WorkQueues<'a> {
             #[cfg(feature = "shared-array-buffer")]
             shared_typed_arrays,
             source_text_module_records,
+            synthetic_module_records,
             string_iterators,
             strings,
             symbols,
@@ -1331,6 +1338,7 @@ impl<'a> WorkQueues<'a> {
             && shared_data_views.is_empty()
             && shared_typed_arrays.is_empty()
             && source_text_module_records.is_empty()
+            && synthetic_module_records.is_empty()
             && string_iterators.is_empty()
             && strings.is_empty()
             && symbols.is_empty()
@@ -1664,6 +1672,7 @@ pub(crate) struct CompactionLists {
     pub(crate) embedder_objects: CompactionList,
     pub(crate) source_codes: CompactionList,
     pub(crate) source_text_module_records: CompactionList,
+    pub(crate) synthetic_module_records: CompactionList,
     pub(crate) errors: CompactionList,
     pub(crate) executables: CompactionList,
     pub(crate) finalization_registries: CompactionList,
@@ -1862,6 +1871,10 @@ impl CompactionLists {
             ),
             source_text_module_records: CompactionList::from_mark_bits(
                 &bits.source_text_module_records,
+                &bits.bits,
+            ),
+            synthetic_module_records: CompactionList::from_mark_bits(
+                &bits.synthetic_module_records,
                 &bits.bits,
             ),
             symbols: CompactionList::from_mark_bits(&bits.symbols, &bits.bits),

@@ -1349,6 +1349,7 @@ impl Rootable for Value<'_> {
             | HeapRootData::Script(_)
             | HeapRootData::SourceCode(_)
             | HeapRootData::SourceTextModule(_)
+            | HeapRootData::SyntheticModule(_)
             | HeapRootData::AwaitReaction(_)
             | HeapRootData::PromiseReaction(_)
             | HeapRootData::PromiseGroup(_)

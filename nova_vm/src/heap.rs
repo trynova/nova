@@ -16,6 +16,7 @@ mod object_entry;
 
 pub use element_array::*;
 pub(crate) use heap_bits::*;
+pub use heap_constants::WellKnownSymbols;
 pub(crate) use heap_constants::*;
 pub(crate) use heap_gc::*;
 pub(crate) use indexes::*;
@@ -56,7 +57,7 @@ use crate::{
         PromiseGroupRecord, PromiseHeapData, PromiseReactionRecord,
         PromiseResolvingFunctionHeapData, PrototypeShapeTable, ProxyHeapData, RealmRecord,
         ScriptRecord, SourceCodeHeapData, SourceTextModuleHeap, String, StringIteratorHeapData,
-        StringRecord, SymbolHeapData,
+        StringRecord, SymbolHeapData, SyntheticModuleHeap,
     },
     engine::{ExecutableHeapData, HeapRootData},
 };
@@ -164,6 +165,7 @@ pub(crate) struct Heap {
     pub(crate) modules: Vec<ModuleHeapData<'static>>,
     pub(crate) module_request_records: Vec<ModuleRequestRecord<'static>>,
     pub(crate) source_text_module_records: SourceTextModuleHeap,
+    pub(crate) synthetic_module_records: SyntheticModuleHeap,
     pub(crate) scripts: Vec<ScriptRecord<'static>>,
     pub(crate) string_iterators: Vec<StringIteratorHeapData<'static>>,
     // Parsed ASTs referred by functions must be dropped after functions.
@@ -303,6 +305,7 @@ impl Heap {
             #[cfg(feature = "shared-array-buffer")]
             shared_array_buffers: Vec::with_capacity(0),
             source_text_module_records: SourceTextModuleHeap(Vec::with_capacity(128)),
+            synthetic_module_records: SyntheticModuleHeap(Vec::with_capacity(16)),
             strings: Vec::with_capacity(1024),
             string_iterators: Vec::with_capacity(0),
             string_lookup_table: HashTable::with_capacity(1024),
