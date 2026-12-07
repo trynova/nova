@@ -192,12 +192,7 @@ impl AbstractModuleMethods for SyntheticModule<'_> {
         gc: NoGcScope<'a, '_>,
     ) -> Option<ResolvedBinding<'a>> {
         let export_name = export_name.bind(gc);
-        if self
-            .get(agent)
-            .export_names
-            .iter()
-            .any(|name| *name == export_name)
-        {
+        if self.get(agent).export_names.contains(&export_name.unbind()) {
             Some(ResolvedBinding::Resolved {
                 module: AbstractModule::from(self).bind(gc),
                 binding_name: Some(export_name),

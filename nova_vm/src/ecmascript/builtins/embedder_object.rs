@@ -24,6 +24,72 @@ use crate::{
     },
 };
 
+/// Hook signature for `[[GetOwnProperty]]` on exotic embedder objects.
+pub type EmbedderGetOwnPropertyFn = for<'gc, 'scope> fn(
+    &mut Agent,
+    EmbedderObject<'static>,
+    property_key: PropertyKey<'static>,
+    GcScope<'gc, 'scope>,
+) -> JsResult<'gc, Option<PropertyDescriptor<'gc>>>;
+
+/// Hook signature for `[[DefineOwnProperty]]` on exotic embedder objects.
+pub type EmbedderDefineOwnPropertyFn = for<'gc, 'scope> fn(
+    &mut Agent,
+    EmbedderObject<'static>,
+    property_key: PropertyKey<'static>,
+    property_descriptor: PropertyDescriptor<'static>,
+    GcScope<'gc, 'scope>,
+) -> JsResult<'gc, bool>;
+
+/// Hook signature for `[[HasProperty]]` on exotic embedder objects.
+pub type EmbedderHasPropertyFn = for<'gc, 'scope> fn(
+    &mut Agent,
+    EmbedderObject<'static>,
+    property_key: PropertyKey<'static>,
+    GcScope<'gc, 'scope>,
+) -> JsResult<'gc, bool>;
+
+/// Hook signature for `[[Get]]` on exotic embedder objects.
+pub type EmbedderGetFn = for<'gc, 'scope> fn(
+    &mut Agent,
+    EmbedderObject<'static>,
+    property_key: PropertyKey<'static>,
+    receiver: Value<'static>,
+    GcScope<'gc, 'scope>,
+) -> JsResult<'gc, Value<'gc>>;
+
+/// Hook signature for `[[Set]]` on exotic embedder objects.
+pub type EmbedderSetFn = for<'gc, 'scope> fn(
+    &mut Agent,
+    EmbedderObject<'static>,
+    property_key: PropertyKey<'static>,
+    value: Value<'static>,
+    receiver: Value<'static>,
+    GcScope<'gc, 'scope>,
+) -> JsResult<'gc, bool>;
+
+/// Hook signature for `[[Delete]]` on exotic embedder objects.
+pub type EmbedderDeleteFn = for<'gc, 'scope> fn(
+    &mut Agent,
+    EmbedderObject<'static>,
+    property_key: PropertyKey<'static>,
+    GcScope<'gc, 'scope>,
+) -> JsResult<'gc, bool>;
+
+/// Hook signature for `[[OwnPropertyKeys]]` on exotic embedder objects.
+pub type EmbedderOwnPropertyKeysFn = for<'gc, 'scope> fn(
+    &mut Agent,
+    EmbedderObject<'static>,
+    GcScope<'gc, 'scope>,
+) -> JsResult<'gc, Vec<PropertyKey<'gc>>>;
+
+/// Hook signature for `[[PreventExtensions]]` on exotic embedder objects.
+pub type EmbedderPreventExtensionsFn = for<'gc, 'scope> fn(
+    &mut Agent,
+    EmbedderObject<'static>,
+    GcScope<'gc, 'scope>,
+) -> JsResult<'gc, bool>;
+
 /// Optional native hooks for exotic embedder objects.
 ///
 /// Hooks receive unbound handles and must root them before any collecting operation.
@@ -31,79 +97,21 @@ use crate::{
 #[derive(Default, Debug)]
 pub struct EmbedderObjectMethods {
     /// Read an own property including virtual properties.
-    pub get_own_property: Option<
-        for<'gc, 'scope> fn(
-            &mut Agent,
-            EmbedderObject<'static>,
-            property_key: PropertyKey<'static>,
-            GcScope<'gc, 'scope>,
-        ) -> JsResult<'gc, Option<PropertyDescriptor<'gc>>>,
-    >,
+    pub get_own_property: Option<EmbedderGetOwnPropertyFn>,
     /// Define an own property or invoke an exotic setter.
-    pub define_own_property: Option<
-        for<'gc, 'scope> fn(
-            &mut Agent,
-            EmbedderObject<'static>,
-            property_key: PropertyKey<'static>,
-            property_descriptor: PropertyDescriptor<'static>,
-            GcScope<'gc, 'scope>,
-        ) -> JsResult<'gc, bool>,
-    >,
+    pub define_own_property: Option<EmbedderDefineOwnPropertyFn>,
     /// Check property presence across the prototype chain.
-    pub has_property: Option<
-        for<'gc, 'scope> fn(
-            &mut Agent,
-            EmbedderObject<'static>,
-            property_key: PropertyKey<'static>,
-            GcScope<'gc, 'scope>,
-        ) -> JsResult<'gc, bool>,
-    >,
+    pub has_property: Option<EmbedderHasPropertyFn>,
     /// Read a property with its original receiver.
-    pub get: Option<
-        for<'gc, 'scope> fn(
-            &mut Agent,
-            EmbedderObject<'static>,
-            property_key: PropertyKey<'static>,
-            receiver: Value<'static>,
-            GcScope<'gc, 'scope>,
-        ) -> JsResult<'gc, Value<'gc>>,
-    >,
+    pub get: Option<EmbedderGetFn>,
     /// Write a property with its original receiver.
-    pub set: Option<
-        for<'gc, 'scope> fn(
-            &mut Agent,
-            EmbedderObject<'static>,
-            property_key: PropertyKey<'static>,
-            value: Value<'static>,
-            receiver: Value<'static>,
-            GcScope<'gc, 'scope>,
-        ) -> JsResult<'gc, bool>,
-    >,
+    pub set: Option<EmbedderSetFn>,
     /// Delete an own property.
-    pub delete: Option<
-        for<'gc, 'scope> fn(
-            &mut Agent,
-            EmbedderObject<'static>,
-            property_key: PropertyKey<'static>,
-            GcScope<'gc, 'scope>,
-        ) -> JsResult<'gc, bool>,
-    >,
+    pub delete: Option<EmbedderDeleteFn>,
     /// Enumerate virtual and ordinary own keys.
-    pub own_property_keys: Option<
-        for<'gc, 'scope> fn(
-            &mut Agent,
-            EmbedderObject<'static>,
-            GcScope<'gc, 'scope>,
-        ) -> JsResult<'gc, Vec<PropertyKey<'gc>>>,
-    >,
+    pub own_property_keys: Option<EmbedderOwnPropertyKeysFn>,
     /// Control whether the object can become non-extensible.
-    pub prevent_extensions: Option<
-        for<'gc, 'scope> fn(
-            &mut Agent,
-            EmbedderObject<'static>,
-            GcScope<'gc, 'scope>,
-        ) -> JsResult<'gc, bool>,
-    >,
+    pub prevent_extensions: Option<EmbedderPreventExtensionsFn>,
 }
 
 /// Embedder objects let host runtimes attach typed native Rust data directly
@@ -140,7 +148,7 @@ impl<'a> EmbedderObject<'a> {
     }
 
     /// Borrow the embedded native data if it matches type `T`.
-    pub fn data<'agent, T: Any + Send + 'static>(self, agent: &'agent Agent) -> Option<&'agent T> {
+    pub fn data<T: Any + Send + 'static>(self, agent: &Agent) -> Option<&T> {
         self.unbind()
             .get(agent)
             .data
@@ -149,10 +157,7 @@ impl<'a> EmbedderObject<'a> {
     }
 
     /// Mutably borrow the embedded native data if it matches type `T`.
-    pub fn data_mut<'agent, T: Any + Send + 'static>(
-        self,
-        agent: &'agent mut Agent,
-    ) -> Option<&'agent mut T> {
+    pub fn data_mut<T: Any + Send + 'static>(self, agent: &mut Agent) -> Option<&mut T> {
         self.unbind()
             .get_mut(agent)
             .data
