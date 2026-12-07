@@ -103,11 +103,7 @@ impl<'a> Promise<'a> {
     }
 
     /// ### [27.2.4.7.1 PromiseResolve ( C, x )](https://tc39.es/ecma262/#sec-promise-resolve)
-    pub fn resolve(
-        agent: &mut Agent,
-        x: Value,
-        mut gc: GcScope<'a, '_>,
-    ) -> JsResult<'a, Self> {
+    pub fn resolve(agent: &mut Agent, x: Value, mut gc: GcScope<'a, '_>) -> JsResult<'a, Self> {
         let x = x.bind(gc.nogc());
         // 1. If IsPromise(x) is true, then
         let x = if let Value::Promise(x) = x {

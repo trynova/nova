@@ -13,9 +13,7 @@ use crate::{
         ResolveSetEntry, ResolvedBinding, SourceTextModule, String, Value, new_module_environment,
     },
     engine::{Bindable, GcScope, HeapRootData, NoGcScope, bindable_handle},
-    heap::{
-        CompactionLists, CreateHeapData, Heap, HeapIndexHandle, HeapMarkAndSweep, WorkQueues,
-    },
+    heap::{CompactionLists, CreateHeapData, Heap, HeapIndexHandle, HeapMarkAndSweep, WorkQueues},
 };
 
 #[derive(Debug)]

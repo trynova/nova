@@ -916,12 +916,20 @@ pub struct Agent {
 impl Agent {
     /// Return the current realm's intrinsic iterator prototype.
     pub fn iterator_prototype<'gc>(&self, gc: NoGcScope<'gc, '_>) -> Object<'gc> {
-        Object::from(self.current_realm_record().intrinsics().iterator_prototype()).bind(gc)
+        Object::from(
+            self.current_realm_record()
+                .intrinsics()
+                .iterator_prototype(),
+        )
+        .bind(gc)
     }
 
     /// Capture the active function names without executing JavaScript.
     pub fn stack_function_names(&self, gc: NoGcScope<'_, '_>) -> Vec<std::string::String> {
-        self.execution_context_stack.iter().rev().filter_map(|context| context.function)
+        self.execution_context_stack
+            .iter()
+            .rev()
+            .filter_map(|context| context.function)
             .map(|function| function.name(self, gc).to_string_lossy(self).into_owned())
             .collect()
     }

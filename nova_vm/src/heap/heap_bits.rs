@@ -43,8 +43,7 @@ use crate::{
         ModuleEnvironment, ModuleRequest, ObjectEnvironment, ObjectShape, OrdinaryObject,
         PrimitiveObject, PrivateEnvironment, Promise, PromiseGroup, PromiseReaction,
         PropertyLookupCache, Proxy, Realm, Script, SourceCode, SourceTextModule, StringIterator,
-        SyntheticModule,
-        Symbol, Value, WeakKey,
+        Symbol, SyntheticModule, Value, WeakKey,
     },
     engine::Executable,
     heap::{
@@ -1110,9 +1109,7 @@ impl<'a> WorkQueues<'a> {
             source_text_module_records: Vec::with_capacity(
                 heap.source_text_module_records.len() / 4,
             ),
-            synthetic_module_records: Vec::with_capacity(
-                heap.synthetic_module_records.len() / 4,
-            ),
+            synthetic_module_records: Vec::with_capacity(heap.synthetic_module_records.len() / 4),
             string_iterators: Vec::with_capacity(heap.string_iterators.len() / 4),
             strings: Vec::with_capacity((heap.strings.len() / 4).max(BUILTIN_STRINGS_LIST.len())),
             symbols: Vec::with_capacity((heap.symbols.len() / 4).max(13)),

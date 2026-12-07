@@ -15,8 +15,8 @@ mod scripts_and_modules;
 mod syntax_directed_operations;
 mod types;
 
-pub(crate) use abstract_operations::*;
 pub use abstract_operations::call_function;
+pub(crate) use abstract_operations::*;
 pub use builtins::*;
 pub use execution::*;
 pub use scripts_and_modules::*;

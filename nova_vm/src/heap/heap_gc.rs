@@ -30,8 +30,7 @@ use crate::{
         ModuleEnvironment, ModuleRequest, ObjectEnvironment, ObjectShape, OrdinaryObject,
         PrimitiveObject, PrivateEnvironment, Promise, PromiseGroup, PromiseReaction,
         PropertyLookupCache, Proxy, Realm, Script, SourceCode, SourceTextModule, StringIterator,
-        SyntheticModule,
-        Symbol,
+        Symbol, SyntheticModule,
     },
     engine::{Bindable, Executable, GcScope},
     heap::{
@@ -868,9 +867,7 @@ pub(crate) fn heap_gc(agent: &mut Agent, root_realms: &mut [Option<Realm<'static
             synthetic_module_record_marks.iter().for_each(|&idx| {
                 let index = idx.get_index();
                 if bits.synthetic_module_records.set_bit(index, &bits.bits) {
-                    synthetic_module_records
-                        .get(index)
-                        .mark_values(&mut queues);
+                    synthetic_module_records.get(index).mark_values(&mut queues);
                 }
             });
         }
