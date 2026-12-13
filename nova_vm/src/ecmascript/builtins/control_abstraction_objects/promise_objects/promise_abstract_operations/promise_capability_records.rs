@@ -125,15 +125,18 @@ impl<'a> PromiseCapability<'a> {
         // 6. Set promise.[[PromiseState]] to REJECTED.
         // NOTE: [[PromiseIsHandled]] for pending promises corresponds to
         // whether [[PromiseRejectReactions]] is not empty.
+        let is_handled = reactions.is_some();
         *promise_state = PromiseState::Rejected {
             promise_result: reason.unbind(),
-            is_handled: reactions.is_some(),
+            is_handled,
         };
 
         // 7. If promise.[[PromiseIsHandled]] is false, perform HostPromiseRejectionTracker(promise, "reject").
-        agent
-            .host_hooks
-            .promise_rejection_tracker(self.promise, PromiseRejectionTrackerOperation::Reject);
+        if !is_handled {
+            agent
+                .host_hooks
+                .promise_rejection_tracker(self.promise, PromiseRejectionTrackerOperation::Reject);
+        }
 
         // 8. Perform TriggerPromiseReactions(reactions, reason)
         if let Some(reactions) = reactions {
