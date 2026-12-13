@@ -79,10 +79,9 @@ pub(crate) fn instantiation<'s>(
         let VarScopedDeclaration::Function(d) = d else {
             return;
         };
-        // Skip function declarations with declare modifier - they are
-        // TypeScript ambient declarations
+        // Skip `declare function` and overload signatures.
         #[cfg(feature = "typescript")]
-        if d.declare {
+        if d.is_typescript_syntax() {
             return;
         }
 
@@ -434,9 +433,9 @@ pub(crate) fn instantiation<'s>(
                     is_constant_declaration.set(false);
                 }
                 LexicallyScopedDeclaration::Function(decl) => {
-                    // Skip function declarations with declare modifier - they are TypeScript ambient declarations
+                    // Skip `declare function` and overload signatures.
                     #[cfg(feature = "typescript")]
-                    if decl.declare {
+                    if decl.is_typescript_syntax() {
                         return;
                     }
 

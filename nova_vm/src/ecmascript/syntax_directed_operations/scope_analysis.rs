@@ -219,6 +219,11 @@ impl<'a> LexicallyScopedDeclarations<'a> for Statement<'a> {
                 }
             }
             Statement::FunctionDeclaration(decl) => {
+                // Overload signatures and `declare function` have no runtime binding.
+                #[cfg(feature = "typescript")]
+                if decl.is_typescript_syntax() {
+                    return;
+                }
                 f(LexicallyScopedDeclaration::Function(decl));
             },
             Statement::ClassDeclaration(decl) => {
@@ -258,6 +263,10 @@ impl<'a> LexicallyScopedDeclarations<'a> for Statement<'a> {
                     // ExportDeclaration : export Declaration
                     // 1. Return a List whose sole element is DeclarationPart of Declaration.
                     Declaration::FunctionDeclaration(decl) => {
+                        #[cfg(feature = "typescript")]
+                        if decl.is_typescript_syntax() {
+                            return;
+                        }
                         f(LexicallyScopedDeclaration::Function(decl));
                     },
                     Declaration::ClassDeclaration(decl) => {
@@ -300,6 +309,10 @@ impl<'a> LexicallyScopedDeclarations<'a> for Statement<'a> {
                 match &decl.declaration {
                     // ExportDeclaration : export default HoistableDeclaration
                     ExportDefaultDeclarationKind::FunctionDeclaration(decl) => {
+                        #[cfg(feature = "typescript")]
+                        if decl.is_typescript_syntax() {
+                            return;
+                        }
                         // 1. Return a List whose sole element is DeclarationPart of HoistableDeclaration.
                         f(LexicallyScopedDeclaration::Function(decl));
                     },
@@ -899,13 +912,11 @@ impl<'a> VarScopedDeclarations<'a> for Statement<'a> {
             }
             #[cfg(feature = "typescript")]
             Statement::TSExportAssignment(_) => {
-                // TODO: implement when export assignments are supported
-                unreachable!()
+                // Forms with runtime code are rejected when parsing, so this binds nothing.
             }
             #[cfg(feature = "typescript")]
             Statement::TSImportEqualsDeclaration(_) => {
-                // TODO: implement when import equals declarations are supported
-                unreachable!()
+                // Forms with runtime code are rejected when parsing, so this binds nothing.
             }
             #[cfg(feature = "typescript")]
             Statement::TSInterfaceDeclaration(_) => {
@@ -913,13 +924,11 @@ impl<'a> VarScopedDeclarations<'a> for Statement<'a> {
             }
             #[cfg(feature = "typescript")]
             Statement::TSModuleDeclaration(_) => {
-                // TODO: implement when module declarations are supported
-                unreachable!()
+                // Forms with runtime code are rejected when parsing, so this binds nothing.
             }
             #[cfg(feature = "typescript")]
             Statement::TSNamespaceExportDeclaration(_) => {
-                // TODO: implement when namespace export declarations are supported
-                unreachable!()
+                // Forms with runtime code are rejected when parsing, so this binds nothing.
             }
             #[cfg(feature = "typescript")]
             Statement::TSTypeAliasDeclaration(_) => {
@@ -1046,23 +1055,19 @@ impl<'a> TopLevelLexicallyDeclaredNames<'a> for Statement<'a> {
             Statement::TSEnumDeclaration(decl) => decl.id.bound_names(f),
             #[cfg(feature = "typescript")]
             Statement::TSModuleDeclaration(_) => {
-                // TODO: implement when module declarations are supported
-                unreachable!()
+                // Forms with runtime code are rejected when parsing, so this binds nothing.
             }
             #[cfg(feature = "typescript")]
             Statement::TSImportEqualsDeclaration(_) => {
-                // TODO: implement when import equals declarations are supported
-                unreachable!()
+                // Forms with runtime code are rejected when parsing, so this binds nothing.
             }
             #[cfg(feature = "typescript")]
             Statement::TSExportAssignment(_) => {
-                // TODO: implement when export assignments are supported
-                unreachable!()
+                // Forms with runtime code are rejected when parsing, so this binds nothing.
             }
             #[cfg(feature = "typescript")]
             Statement::TSNamespaceExportDeclaration(_) => {
-                // TODO: implement when namespace export declarations are supported
-                unreachable!()
+                // Forms with runtime code are rejected when parsing, so this binds nothing.
             }
             #[cfg(feature = "typescript")]
             Statement::TSGlobalDeclaration(_) => {
@@ -1236,7 +1241,7 @@ impl<'a> TopLevelVarDeclaredNames<'a> for Statement<'a> {
             // 1. If Declaration is Declaration : HoistableDeclaration , then
             Statement::FunctionDeclaration(decl) => {
                 #[cfg(feature = "typescript")]
-                if decl.declare {
+                if decl.is_typescript_syntax() {
                     return;
                 }
                 // a. Return the BoundNames of HoistableDeclaration.
@@ -1353,7 +1358,7 @@ impl<'a> TopLevelVarDeclaredNames<'a> for LabeledStatement<'a> {
             // LabelledItem : FunctionDeclaration
             Statement::FunctionDeclaration(decl) => {
                 #[cfg(feature = "typescript")]
-                if decl.declare {
+                if decl.is_typescript_syntax() {
                     return;
                 }
                 // 1. Return BoundNames of FunctionDeclaration.
@@ -1377,18 +1382,15 @@ impl<'a> TopLevelVarDeclaredNames<'a> for LabeledStatement<'a> {
             }
             #[cfg(feature = "typescript")]
             Statement::TSImportEqualsDeclaration(_) => {
-                // TODO: implement when import equals declarations are supported
-                unreachable!()
+                // Forms with runtime code are rejected when parsing, so this binds nothing.
             }
             #[cfg(feature = "typescript")]
             Statement::TSModuleDeclaration(_) => {
-                // TODO: implement when module declarations are supported
-                unreachable!()
+                // Forms with runtime code are rejected when parsing, so this binds nothing.
             }
             #[cfg(feature = "typescript")]
             Statement::TSNamespaceExportDeclaration(_) => {
-                // TODO: implement when namespace export declarations are supported
-                unreachable!()
+                // Forms with runtime code are rejected when parsing, so this binds nothing.
             }
 
             #[cfg(not(feature = "typescript"))]
@@ -1485,7 +1487,7 @@ impl<'a> TopLevelVarScopedDeclarations<'a> for Statement<'a> {
             // 1. If Declaration is Declaration : HoistableDeclaration , then
             Statement::FunctionDeclaration(decl) => {
                 #[cfg(feature = "typescript")]
-                if decl.declare {
+                if decl.is_typescript_syntax() {
                     return;
                 }
                 // a. Let declaration be DeclarationPart of HoistableDeclaration.
@@ -1566,7 +1568,7 @@ impl<'a> TopLevelVarScopedDeclarations<'a> for LabeledStatement<'a> {
                 // LabelledItem : FunctionDeclaration
                 // 1. Return « FunctionDeclaration ».
                 #[cfg(feature = "typescript")]
-                if decl.declare {
+                if decl.is_typescript_syntax() {
                     return;
                 }
                 f(VarScopedDeclaration::Function(decl));
