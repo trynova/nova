@@ -20,6 +20,8 @@ use crate::{
     },
 };
 
+use crate::ecmascript::builtins::set::rehash_set_if_needed;
+
 pub(crate) struct SetPrototype;
 
 struct SetPrototypeAdd;
@@ -104,6 +106,12 @@ impl SetPrototype {
         let value = canonicalize_keyed_collection_key(&primitive_heap.numbers, value);
 
         let set_heap_data = s.get_direct_mut(sets);
+        rehash_set_if_needed(
+            set_heap_data.set_data,
+            set_heap_data.values,
+            set_heap_data.needs_primitive_rehashing,
+            &primitive_heap,
+        );
         let values = set_heap_data.values;
         let set_data = set_heap_data.set_data.get_mut();
         let hasher = |value: Value| {
@@ -157,6 +165,8 @@ impl SetPrototype {
         let data = s.get_mut(agent);
         data.set_data.borrow_mut().clear();
         data.values.clear();
+        data.needs_primitive_rehashing
+            .store(false, core::sync::atomic::Ordering::Relaxed);
         // 4. Return undefined.
         Ok(Value::Undefined)
     }
@@ -197,6 +207,12 @@ impl SetPrototype {
             hasher.finish()
         };
         let set_heap_data = s.get_direct_mut(sets);
+        rehash_set_if_needed(
+            set_heap_data.set_data,
+            set_heap_data.values,
+            set_heap_data.needs_primitive_rehashing,
+            &primitive_heap,
+        );
         let values = set_heap_data.values;
         let set_data = set_heap_data.set_data.get_mut();
         // 4. For each element e of S.[[SetData]], do
@@ -361,6 +377,12 @@ impl SetPrototype {
         } = &mut agent.heap;
         let primitive_heap = PrimitiveHeap::new(bigints, numbers, strings);
         let set_heap_data = s.get_direct(sets);
+        rehash_set_if_needed(
+            set_heap_data.set_data,
+            set_heap_data.values,
+            set_heap_data.needs_primitive_rehashing,
+            &primitive_heap,
+        );
         let values = set_heap_data.values;
         let set_data = set_heap_data.set_data.borrow();
 
