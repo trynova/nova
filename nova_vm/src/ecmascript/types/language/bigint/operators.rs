@@ -15,10 +15,11 @@ fn right_shift_bigint_u32<'gc>(agent: &mut Agent, x: &num_bigint::BigInt, y: u32
 }
 
 fn left_shift_i64_u32<'gc>(agent: &mut Agent, x: i64, y: u32) -> BigInt<'gc> {
-    if let Some(r) = x.checked_shl(y) {
-        BigInt::from_i64(agent, r)
-    } else {
-        left_shift_bigint_u32(agent, &x.to_bigint().unwrap(), y)
+    // `checked_shl` doesn't detect bits shifted out of the top, so check that
+    // the shift round-trips.
+    match x.checked_shl(y) {
+        Some(r) if r >> y == x => BigInt::from_i64(agent, r),
+        _ => left_shift_bigint_u32(agent, &x.to_bigint().unwrap(), y),
     }
 }
 
@@ -119,21 +120,15 @@ macro_rules! bigint_bitwise_op {
             (BigInt::BigInt(x), BigInt::BigInt(y)) => {
                 BigInt::from_num_bigint($agent, $op(&x.get($agent).data, &y.get($agent).data))
             }
-            (BigInt::BigInt(x), BigInt::SmallBigInt(y))
-            | (BigInt::SmallBigInt(y), BigInt::BigInt(x)) => {
-                let x = &x.get($agent).data;
-                let sign = x.sign();
-                // Take the least significant digit
-                let x = x.iter_u64_digits().next().unwrap_or(0) as i128;
-                // Possibly flip the sign
-                let x = if sign == Sign::Minus { -x } else { x };
-                // Try to not have to allocate a bigint
-                let result = $op(x, y.into_i64() as i128);
-                if let Ok(result) = i64::try_from(result) {
-                    BigInt::from_i64($agent, result)
-                } else {
-                    BigInt::from_num_bigint($agent, result.to_bigint().unwrap())
-                }
+            // Widen the small operand. num_bigint's bitwise operators use the
+            // infinite two's complement semantics the spec requires.
+            (BigInt::BigInt(x), BigInt::SmallBigInt(y)) => {
+                let y = num_bigint::BigInt::from(y.into_i64());
+                BigInt::from_num_bigint($agent, $op(&x.get($agent).data, &y))
+            }
+            (BigInt::SmallBigInt(x), BigInt::BigInt(y)) => {
+                let x = num_bigint::BigInt::from(x.into_i64());
+                BigInt::from_num_bigint($agent, $op(&x, &y.get($agent).data))
             }
             (BigInt::SmallBigInt(x), BigInt::SmallBigInt(y)) => {
                 BigInt::from_i64($agent, $op(x.into_i64(), y.into_i64()))
