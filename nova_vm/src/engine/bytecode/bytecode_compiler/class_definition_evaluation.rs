@@ -643,9 +643,19 @@ impl<'a, 's, 'gc, 'scope> CompileEvaluation<'a, 's, 'gc, 'scope> for ast::Class<
                     is_strict: true,
                     ast: FunctionAstRef::ClassConstructor(&constructor.value),
                 };
-                constructor_ctx.compile_function_body(constructor_data);
-                let executable = constructor_ctx.finish();
-                ctx.set_function_expression_bytecode(constructor_index, executable);
+                if self.super_class.is_some() {
+                    let initializer = constructor_ctx.finish();
+                    let (agent, gc) = ctx.get_agent_and_gc();
+                    let mut body_ctx = CompileContext::new(agent, source_code, gc);
+                    body_ctx.compile_function_body(constructor_data);
+                    let executable = body_ctx.finish();
+                    ctx.set_function_expression_bytecode(constructor_index, executable);
+                    ctx.set_function_expression_field_initializer(constructor_index, initializer);
+                } else {
+                    constructor_ctx.compile_function_body(constructor_data);
+                    let executable = constructor_ctx.finish();
+                    ctx.set_function_expression_bytecode(constructor_index, executable);
+                }
             } else {
                 let executable = constructor_ctx.finish();
                 ctx.add_class_initializer_bytecode(executable, has_constructor_parent);
@@ -854,6 +864,7 @@ fn define_constructor_method(
             // CompileContext holds a name identifier for us if this is NamedEvaluation.
             identifier: None,
             compiled_bytecode: None,
+            compiled_field_initializer_bytecode: None,
         },
         has_constructor_parent.into(),
     )
@@ -915,6 +926,7 @@ fn define_method<'s>(
             // Note: method name is always found in the result register.
             identifier: Some(NamedEvaluationParameter::Result),
             compiled_bytecode: None,
+            compiled_field_initializer_bytecode: None,
         },
         // enumerable: false,
         false.into(),
@@ -998,6 +1010,7 @@ fn define_private_method<'s>(
             }),
             identifier: Some(NamedEvaluationParameter::Result),
             compiled_bytecode: None,
+            compiled_field_initializer_bytecode: None,
         },
         immediate.into(),
     );

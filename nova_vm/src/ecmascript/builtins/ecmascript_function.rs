@@ -889,6 +889,7 @@ pub(crate) fn ordinary_function_create<'gc>(
         length: 0,
         ecmascript_function,
         compiled_bytecode: None,
+        compiled_field_initializer_bytecode: None,
         name: None,
     };
     if let Some(function_prototype) = params.function_prototype
@@ -1229,6 +1230,7 @@ impl HeapMarkAndSweep for ECMAScriptFunctionHeapData<'static> {
             length: _,
             ecmascript_function,
             compiled_bytecode,
+            compiled_field_initializer_bytecode,
             name,
         } = self;
         let ECMAScriptFunctionObjectHeapData {
@@ -1246,6 +1248,7 @@ impl HeapMarkAndSweep for ECMAScriptFunctionHeapData<'static> {
         } = ecmascript_function;
         object_index.mark_values(queues);
         compiled_bytecode.mark_values(queues);
+        compiled_field_initializer_bytecode.mark_values(queues);
         name.mark_values(queues);
         environment.mark_values(queues);
         private_environment.mark_values(queues);
@@ -1261,6 +1264,7 @@ impl HeapMarkAndSweep for ECMAScriptFunctionHeapData<'static> {
             length: _,
             ecmascript_function,
             compiled_bytecode,
+            compiled_field_initializer_bytecode,
             name,
         } = self;
         let ECMAScriptFunctionObjectHeapData {
@@ -1278,6 +1282,7 @@ impl HeapMarkAndSweep for ECMAScriptFunctionHeapData<'static> {
         } = ecmascript_function;
         object_index.sweep_values(compactions);
         compiled_bytecode.sweep_values(compactions);
+        compiled_field_initializer_bytecode.sweep_values(compactions);
         name.sweep_values(compactions);
         environment.sweep_values(compactions);
         private_environment.sweep_values(compactions);

@@ -64,6 +64,9 @@ pub(crate) struct FunctionExpression<'a> {
     pub(crate) identifier: Option<NamedEvaluationParameter>,
     /// Optionally eagerly compile the FunctionExpression into bytecode.
     pub(crate) compiled_bytecode: Option<Executable<'a>>,
+    /// Field initializers of a derived class constructor, run by SuperCall
+    /// once `this` is bound. See `execute_evaluate_super`.
+    pub(crate) compiled_field_initializer_bytecode: Option<Executable<'a>>,
 }
 
 bindable_handle!(FunctionExpression);
@@ -74,8 +77,10 @@ impl HeapMarkAndSweep for FunctionExpression<'static> {
             expression: _,
             identifier: _,
             compiled_bytecode,
+            compiled_field_initializer_bytecode,
         } = self;
         compiled_bytecode.mark_values(queues);
+        compiled_field_initializer_bytecode.mark_values(queues);
     }
 
     fn sweep_values(&mut self, compactions: &CompactionLists) {
@@ -83,8 +88,10 @@ impl HeapMarkAndSweep for FunctionExpression<'static> {
             expression: _,
             identifier: _,
             compiled_bytecode,
+            compiled_field_initializer_bytecode,
         } = self;
         compiled_bytecode.sweep_values(compactions);
+        compiled_field_initializer_bytecode.sweep_values(compactions);
     }
 }
 
