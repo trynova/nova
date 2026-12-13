@@ -106,4 +106,3 @@ proposal-temporal = ["temporal"]
 
 [build-dependencies]
 small_string = { path = "../small_string", version = "1.0.0" }
-usdt = { workspace = true }
