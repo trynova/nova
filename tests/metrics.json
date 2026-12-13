@@ -3,8 +3,8 @@
     "crash": 162,
     "fail": 7663,
     "pass": 40945,
-    "skip": 5166,
-    "timeout": 22,
+    "skip": 5174,
+    "timeout": 14,
     "unresolved": 41
   },
   "total": 53999
