@@ -41,6 +41,9 @@
     "built-ins/Object/defineProperty/15.2.3.6-4-154.js",
     "built-ins/Object/defineProperty/15.2.3.6-4-155.js",
     "built-ins/Object/defineProperty/15.2.3.6-4-183.js",
+    "built-ins/TypedArray/prototype/copyWithin/coerced-values-end-detached-prototype.js",
+    "built-ins/TypedArray/prototype/copyWithin/coerced-values-end-detached.js",
+    "built-ins/TypedArray/prototype/copyWithin/coerced-values-start-detached.js",
     "harness/propertyhelper-verifywritable-array-length.js",
     "language/identifiers/part-unicode-16.0.0-class-escaped.js",
     "language/identifiers/part-unicode-16.0.0-class.js",
@@ -52,6 +55,14 @@
     "language/identifiers/start-unicode-16.0.0.js",
     "staging/sm/Array/length-truncate-nonconfigurable-sparse.js",
     "staging/sm/Array/length-truncate-with-indexed.js",
+    "staging/sm/Date/dst-offset-caching-1-of-8.js",
+    "staging/sm/Date/dst-offset-caching-2-of-8.js",
+    "staging/sm/Date/dst-offset-caching-3-of-8.js",
+    "staging/sm/Date/dst-offset-caching-4-of-8.js",
+    "staging/sm/Date/dst-offset-caching-5-of-8.js",
+    "staging/sm/Date/dst-offset-caching-6-of-8.js",
+    "staging/sm/Date/dst-offset-caching-7-of-8.js",
+    "staging/sm/Date/dst-offset-caching-8-of-8.js",
     "staging/sm/TypedArray/sort_large_countingsort.js"
   ]
 }

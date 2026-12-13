@@ -48,11 +48,11 @@ path = "ui/spec_header_level.rs"
 # Must match the nightly toolchain pinned in .github/workflows/ci.yml: each
 # clippy_utils release only builds with its contemporary nightly.
 clippy_utils = "=0.1.101"
-dylint_linting = { version = "=6.2.0", features = ["constituent"] }
-regex = "=1.13.1"
+dylint_linting = { version = "=6.6.0", features = ["constituent"] }
+regex = "=1.13.2"
 
 [dev-dependencies]
-dylint_testing = "6.0.1"
+dylint_testing = "6.6.0"
 nova_vm = { path = "../nova_vm" }
 
 [package.metadata.rust-analyzer]
