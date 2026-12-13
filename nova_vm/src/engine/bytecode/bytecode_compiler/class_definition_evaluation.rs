@@ -283,7 +283,9 @@ impl<'a, 's, 'gc, 'scope> CompileEvaluation<'a, 's, 'gc, 'scope> for ast::Class<
                 } else if let ast::ClassElement::MethodDefinition(method) = class_element {
                     // Note: a getter/setter pair shares one Private Name, so
                     // only the first half of the pair takes a new index.
-                    let is_new_name = !private_name_lookup_map.contains_key(dn);
+                    let is_new_name =
+                        !matches!(kind, PrivateFieldKind::Get | PrivateFieldKind::Set)
+                            || !private_name_lookup_map.contains_key(dn);
                     if class_element.r#static() {
                         i = static_private_method_count;
                         if is_new_name {
