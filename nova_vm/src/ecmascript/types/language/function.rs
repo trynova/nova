@@ -635,6 +635,9 @@ impl<'a> TryFrom<Value<'a>> for Function<'a> {
             Value::BuiltinPromiseResolvingFunction(data) => {
                 Ok(Self::BuiltinPromiseResolvingFunction(data))
             }
+            Value::BuiltinPromiseFinallyFunction(data) => {
+                Ok(Self::BuiltinPromiseFinallyFunction(data))
+            }
             Value::BuiltinProxyRevokerFunction => Ok(Self::BuiltinProxyRevokerFunction),
             _ => Err(()),
         }
@@ -653,6 +656,9 @@ impl TryFrom<HeapRootData> for Function<'_> {
             }
             HeapRootData::BuiltinPromiseResolvingFunction(data) => {
                 Ok(Self::BuiltinPromiseResolvingFunction(data))
+            }
+            HeapRootData::BuiltinPromiseFinallyFunction(data) => {
+                Ok(Self::BuiltinPromiseFinallyFunction(data))
             }
             HeapRootData::BuiltinProxyRevokerFunction => Ok(Self::BuiltinProxyRevokerFunction),
             _ => Err(()),
@@ -684,6 +690,9 @@ impl<'a> TryFrom<Object<'a>> for Function<'a> {
             Object::BuiltinConstructorFunction(data) => Ok(Self::BuiltinConstructorFunction(data)),
             Object::BuiltinPromiseResolvingFunction(data) => {
                 Ok(Self::BuiltinPromiseResolvingFunction(data))
+            }
+            Object::BuiltinPromiseFinallyFunction(data) => {
+                Ok(Self::BuiltinPromiseFinallyFunction(data))
             }
             Object::BuiltinProxyRevokerFunction => Ok(Self::BuiltinProxyRevokerFunction),
             _ => Err(()),
