@@ -2747,9 +2747,10 @@ pub(crate) fn initialize_instance_elements<'a>(
     Ok(())
 }
 
-/// Runs a user-written derived constructor's deferred class field
-/// initializer, mirroring [`initialize_instance_elements`].
-pub(crate) fn initialize_ecmascript_function_class_field_initializers<'a>(
+/// Runs the deferred class field initializers of a derived constructor's
+/// instance. Field initializers must not run before `super()` returns; this
+/// mirrors [`initialize_instance_elements`].
+pub(crate) fn initialize_instance_elements_on_super<'a>(
     agent: &mut Agent,
     f: ECMAScriptFunction,
     instance: Object,
@@ -2757,7 +2758,8 @@ pub(crate) fn initialize_ecmascript_function_class_field_initializers<'a>(
 ) -> JsResult<'a, ()> {
     // Read everything we need before mutating the agent.
     let f = f.bind(gc.nogc());
-    // Slot 0 holds the deferred field initializer, if any.
+    // Slot 0 always holds the deferred field initializer bytecode: class
+    // definition evaluation reserves it for every derived class.
     let body_executable = f.get(agent).compiled_bytecode;
     let bytecode = body_executable
         .and_then(|body_exe| {

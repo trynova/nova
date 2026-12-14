@@ -17,7 +17,7 @@ use crate::{
         copy_data_properties, copy_data_properties_into_object, create_builtin_constructor,
         create_data_property_or_throw, create_unmapped_arguments_object, define_property_or_throw,
         evaluate_import_call, get_this_environment, get_this_value, get_value, has_property,
-        initialize_ecmascript_function_class_field_initializers, is_constructor, is_less_than,
+        initialize_instance_elements_on_super, is_constructor, is_less_than,
         is_loosely_equal, is_private_reference, is_property_reference, is_strictly_equal,
         is_super_reference, is_unresolvable_reference, iterator_complete, iterator_value,
         make_constructor, make_method, new_class_static_element_environment,
@@ -1776,21 +1776,13 @@ pub(super) fn execute_evaluate_super<'gc>(
         .bind(gc.nogc());
     // 9. Let F be thisER.[[FunctionObject]].
     // 10. Assert: F is an ECMAScript function object.
-    let f_unbound = match this_er.get_function_object(agent) {
-        Function::ECMAScriptFunction(f) => f.unbind(),
-        _ => unreachable!(),
+    let Function::ECMAScriptFunction(f) = this_er.get_function_object(agent) else {
+        unreachable!();
     };
-    // 11. Perform ? InitializeInstanceElements(result, F): run the deferred
-    // class field initializer from slot 0 of the body executable.
-    let result_object_unbound = result.unbind();
-    initialize_ecmascript_function_class_field_initializers(
-        agent,
-        f_unbound,
-        result_object_unbound,
-        gc,
-    )?;
+    // 11. Perform ? InitializeInstanceElements(result, F).
+    initialize_instance_elements_on_super(agent, f, result, gc)?;
     // 12. Return result.
-    vm.result = Some(result_object_unbound.into());
+    vm.result = Some(result.unbind().into());
     Ok(())
 }
 
