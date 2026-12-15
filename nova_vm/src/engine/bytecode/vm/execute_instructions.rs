@@ -1779,10 +1779,12 @@ pub(super) fn execute_evaluate_super<'gc>(
     let Function::ECMAScriptFunction(f) = this_er.get_function_object(agent) else {
         unreachable!();
     };
+    let f = f.unbind();
     // 11. Perform ? InitializeInstanceElements(result, F).
+    let result = result.unbind();
     initialize_instance_elements_on_super(agent, f, result, gc)?;
     // 12. Return result.
-    vm.result = Some(result.unbind().into());
+    vm.result = Some(result.into());
     Ok(())
 }
 
