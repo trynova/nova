@@ -24,7 +24,8 @@ use crate::{
     engine::{Bindable, Executable, GcScope, NoGcScope, Scopable, bindable_handle},
     heap::{
         ArenaAccess, ArenaAccessMut, BaseIndex, CompactionLists, CreateHeapData, Heap,
-        HeapMarkAndSweep, HeapSweepWeakReference, WorkQueues, arena_vec_access,
+        HeapMarkAndSweep, HeapSweepWeakReference, ObjectEntry, ObjectEntryPropertyDescriptor,
+        WorkQueues, arena_vec_access,
     },
     ndt,
 };
@@ -891,6 +892,13 @@ pub(crate) fn ordinary_function_create<'gc>(
         compiled_bytecode: None,
         name: None,
     };
+    // 18. Set F.[[Fields]] to a new empty List.
+    // 19. Set F.[[PrivateMethods]] to a new empty List.
+    // 20. Set F.[[ClassFieldInitializerName]] to EMPTY.
+    // 21. Let len be the ExpectedArgumentCount of ParameterList.
+    let len = expected_arguments_count(params.ast.formal_parameters());
+    // 22. Perform SetFunctionLength(F, len).
+    set_ecmascript_function_length(agent, &mut function, len, gc).unwrap();
     if let Some(function_prototype) = params.function_prototype
         && function_prototype
             != agent
@@ -899,19 +907,20 @@ pub(crate) fn ordinary_function_create<'gc>(
                 .function_prototype()
                 .into()
     {
+        let length_entry = ObjectEntry {
+            key: BUILTIN_STRING_MEMORY.length.into(),
+            value: ObjectEntryPropertyDescriptor::Data {
+                value: function.length.into(),
+                writable: false,
+                enumerable: false,
+                configurable: true,
+            },
+        };
         function.object_index = Some(
-            OrdinaryObject::create_object(agent, Some(function_prototype), &[])
+            OrdinaryObject::create_object(agent, Some(function_prototype), &[length_entry])
                 .expect("Should perform GC here"),
         );
     }
-
-    // 18. Set F.[[Fields]] to a new empty List.
-    // 19. Set F.[[PrivateMethods]] to a new empty List.
-    // 20. Set F.[[ClassFieldInitializerName]] to EMPTY.
-    // 21. Let len be the ExpectedArgumentCount of ParameterList.
-    let len = expected_arguments_count(params.ast.formal_parameters());
-    // 22. Perform SetFunctionLength(F, len).
-    set_ecmascript_function_length(agent, &mut function, len, gc).unwrap();
     // 23. Return F.
     agent.heap.create(function)
 }
@@ -1160,6 +1169,24 @@ pub(crate) fn set_function_name<'a>(
             assert!(function.name.is_none());
             // 6. Perform ! DefinePropertyOrThrow(F, "name", PropertyDescriptor { [[Value]]: name, [[Writable]]: false, [[Enumerable]]: false, [[Configurable]]: true }).
             function.name = Some(name.unbind());
+            if let Some(backing_object) = function.object_index {
+                backing_object
+                    .property_storage()
+                    .set(
+                        agent,
+                        idx.unbind().into(),
+                        BUILTIN_STRING_MEMORY.name.into(),
+                        PropertyDescriptor {
+                            value: Some(name.unbind().into()),
+                            writable: Some(false),
+                            enumerable: Some(false),
+                            configurable: Some(true),
+                            ..Default::default()
+                        },
+                        gc,
+                    )
+                    .expect("Failed to allocate memory for function name");
+            }
             // 7. Return UNUSED.
         }
         Function::BuiltinConstructorFunction(_)

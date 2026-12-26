@@ -1,10 +1,10 @@
 {
   "results": {
     "crash": 161,
-    "fail": 7640,
-    "pass": 40976,
-    "skip": 5174,
-    "timeout": 14,
+    "fail": 7628,
+    "pass": 40982,
+    "skip": 5177,
+    "timeout": 11,
     "unresolved": 40
   },
   "total": 53999
