@@ -2,7 +2,9 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-use crate::engine::bytecode::bytecode_compiler::StatementResult;
+use std::ops::ControlFlow;
+
+use crate::engine::bytecode::bytecode_compiler::{StatementContinue, StatementResult};
 
 use super::{CompileContext, CompileEvaluation, CompileLabelledEvaluation};
 
@@ -36,6 +38,9 @@ impl<'a, 's, 'gc, 'scope> CompileLabelledEvaluation<'a, 's, 'gc, 'scope>
             _ => self.body.compile(ctx),
         };
         st.exit(ctx);
+        if result.is_break() && !ctx.is_unreachable() {
+            return ControlFlow::Continue(StatementContinue::Value);
+        }
         result
     }
 }
